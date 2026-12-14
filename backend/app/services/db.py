@@ -262,6 +262,99 @@ class Database:
             )
             return result.rowcount > 0
 
+    # ------------------------------------------------------------ key material
+
+    def publish_keys(self, claims, fields: dict, signed_prekey_id: int):
+        with self.session(claims) as conn:
+            row = conn.execute(
+                """
+                insert into user_public_keys
+                  (user_id, key_version, identity_key, signed_prekey,
+                   signed_prekey_id, signed_prekey_signature)
+                select auth.uid(),
+                       coalesce(max(key_version), 0) + 1,
+                       %s, %s, %s, %s
+                  from user_public_keys where user_id = auth.uid()
+                returning key_version, identity_key, signed_prekey,
+                          signed_prekey_id, signed_prekey_signature
+                """,
+                (
+                    fields["identity_key"],
+                    fields["signed_prekey"],
+                    signed_prekey_id,
+                    fields["signed_prekey_signature"],
+                ),
+            ).fetchone()
+            return {
+                "key_version": row[0],
+                "identity_key": row[1],
+                "signed_prekey": row[2],
+                "signed_prekey_id": row[3],
+                "signed_prekey_signature": row[4],
+            }
+
+    def get_latest_keys(self, claims, user_id: str):
+        with self.session(claims) as conn:
+            row = conn.execute(
+                """
+                select key_version, identity_key, signed_prekey,
+                       signed_prekey_id, signed_prekey_signature
+                  from user_public_keys
+                 where user_id = %s
+                 order by key_version desc
+                 limit 1
+                """,
+                (user_id,),
+            ).fetchone()
+            if row is None:
+                return None
+            return {
+                "key_version": row[0],
+                "identity_key": row[1],
+                "signed_prekey": row[2],
+                "signed_prekey_id": row[3],
+                "signed_prekey_signature": row[4],
+            }
+
+    def put_backup(self, claims, blob: str, kdf: str, kdf_params: str):
+        with self.session(claims) as conn:
+            row = conn.execute(
+                """
+                insert into key_backups (user_id, wrapped_key_ciphertext, kdf, kdf_params)
+                values (auth.uid(), %s, %s, %s::jsonb)
+                on conflict (user_id) do update
+                   set wrapped_key_ciphertext = excluded.wrapped_key_ciphertext,
+                       kdf = excluded.kdf,
+                       kdf_params = excluded.kdf_params,
+                       updated_at = now()
+                returning wrapped_key_ciphertext, kdf, kdf_params, updated_at
+                """,
+                (blob, kdf, kdf_params),
+            ).fetchone()
+            return {
+                "wrapped_key_ciphertext": row[0],
+                "kdf": row[1],
+                "kdf_params": row[2],
+                "updated_at": row[3].isoformat(),
+            }
+
+    def get_backup(self, claims):
+        with self.session(claims) as conn:
+            row = conn.execute(
+                """
+                select wrapped_key_ciphertext, kdf, kdf_params, updated_at
+                  from key_backups where user_id = auth.uid()
+                """
+            ).fetchone()
+            if row is None:
+                return None
+            return {
+                "wrapped_key_ciphertext": row[0],
+                "kdf": row[1],
+                "kdf_params": row[2],
+                "updated_at": row[3].isoformat(),
+            }
+
     # ------------------------------------------------------------- receipts
 
     def get_message_sender(self, claims, message_id: str):

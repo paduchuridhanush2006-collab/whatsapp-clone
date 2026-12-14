@@ -4,12 +4,11 @@ A production-oriented, privacy-first messaging app: email accounts, real-time
 one-to-one chat, and **genuine end-to-end encryption** — keys are generated on
 the user's device and the server only ever stores ciphertext.
 
-> **Status: Phase 5 of 10 — Flask API & chat endpoints.** This is an honest
-> preview build: the UI, schema, RLS, Supabase Auth and the REST API are in
-> place and tested, but live messaging and encryption are **not yet enabled**.
-> The app will not be described as end-to-end encrypted until the
-> implementation exists (Phase 6) and passes independent testing (Phases 8
-> and 10).
+> **Status: Phase 6 of 10 — End-to-end encryption.** This is an honest
+> preview build: the UI, schema, RLS, Supabase Auth, the REST API and the
+> client-side E2EE engine (Signal Protocol + Web Crypto) are implemented and
+> tested. The app will not be described as production-ready end-to-end
+> encryption until it passes the security test phases (8 and 10).
 
 **Live link:** see the "Live link" section below (deployed on Vercel).
 
@@ -206,6 +205,21 @@ must be base64 ciphertext envelopes — plaintext cannot enter the API at all.
 cd frontend && node --test tests/auth.test.mjs tests/chatService.test.mjs  # 18 passing
 ```
 
+**Phase 6 — E2EE (implemented + unit-tested):** client-side encryption with
+the Signal Protocol (X3DH + Double Ratchet via
+`@privacyresearch/libsignal-protocol-typescript`) for messages, and Web Crypto
+AES-256-GCM envelopes (PBKDF2-SHA256, 600k iterations) for the
+consent-based, passphrase-wrapped key backup. Private keys never leave the
+device; the server stores ciphertext and PUBLIC key material only.
+
+```bash
+cd frontend && node --test tests/e2ee.test.mjs   # 11 passing crypto tests
+```
+Covers: X3DH session setup + ratcheting both directions, tamper rejection
+(Bad MAC), replay rejection, signed-prekey signature verification, key-change
+detection on identity rotation, envelope seal/open + weak-KDF refusal,
+explicit-consent backup round trip, and symmetric safety numbers.
+
 ## Live link
 
 Phase 1 deployed the full stack to Vercel for infrastructure verification
@@ -229,27 +243,33 @@ Phase 1 deployed the full stack to Vercel for infrastructure verification
 | 3     | Supabase schema & RLS                    | ✅ done    |
 | 4     | Authentication & email verification      | ✅ done    |
 | 5     | Flask API                                | ✅ done    |
-| 6     | End-to-end encryption (Web Crypto)       | ⏳ next    |
-| 7     | Real-time messaging                      | planned    |
+| 6     | End-to-end encryption (Web Crypto)       | ✅ done    |
+| 7     | Real-time messaging                      | ⏳ next    |
 | 8     | Security testing & hardening             | planned    |
 | 9     | Vercel + Supabase deployment             | planned    |
 | 10    | Final integration & testing              | planned    |
 
-### E2EE plan (Phase 6 — not yet implemented)
+### E2EE (Phase 6 — implemented & unit-tested)
 
-- Identity keys (X25519/ECDSA-equivalents) generated via the **Web Crypto API**
-  in the browser; private keys held in non-extractable IndexedDB storage.
-- Handshake/ratchet implemented with a **maintained, well-reviewed Signal
-  Protocol implementation** (no home-made protocols). Session keys derived via
-  HKDF; messages sealed with **AES-256-GCM** with unique nonces per message.
-- Public keys published to Supabase; **safety numbers** for contact
-  verification; automatic **key-change detection** with user warnings.
-- Optional key backup: private keys wrapped with a user passphrase
-  (Argon2id/PBKDF2 + AES-256-GCM) — only with explicit user consent.
-- Replay protection via per-session message counters; forward secrecy via
-  ratcheting session keys.
-- Independent verification in Phases 8/10 (unit tests, ciphertext-only DB
-  assertions, two-browser end-to-end tests) **before** any E2EE claim is made.
+- Identity and prekeys generated in the browser (`crypto/keyManager.js` via
+  libsignal `KeyHelper`, Curve25519) and held in device-local IndexedDB
+  (`crypto/signalStore.js`) — private keys never leave the device.
+- Messaging uses the **Signal Protocol** — X3DH handshake + Double Ratchet —
+  through `@privacyresearch/libsignal-protocol-typescript` (no home-made
+  protocols). Signed-prekey signatures are verified before any session is
+  built (`crypto/sessionManager.js`).
+- **Key-change detection**: identity keys are pinned per peer; rotation is
+  flagged to the user (never silently re-keyed). **Replay protection**:
+  decrypted message bodies are accepted exactly once.
+- **Safety numbers** (`crypto/safetyNumbers.js`): deterministic, symmetric
+  60-digit fingerprints of both identity keys for out-of-band verification.
+- Optional **key backup** (`crypto/keyBackup.js`): private material sealed
+  with AES-256-GCM (Web Crypto) under a PBKDF2-SHA256 key (600,000
+  iterations) derived from a user passphrase the server never sees —
+  uploaded only with explicit consent to the owner-only `key_backups` table.
+- Tests: `frontend/tests/e2ee.test.mjs` (11 passing) + API key routes
+  (`backend/tests/test_api.py`). Independent verification in Phases 8/10
+  **before** any production-ready E2EE claim is made.
 
 ## Common errors & solutions
 

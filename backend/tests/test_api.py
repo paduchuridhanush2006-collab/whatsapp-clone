@@ -379,6 +379,83 @@ class ApiTestCase(unittest.TestCase):
             ).fetchone()
         self.assertEqual(count[0], 0)
 
+    # ---------------------------------------------------------- key material
+
+    def test_publish_and_fetch_public_keys(self):
+        payload = {
+            "identity_key": "A" * 44,
+            "signed_prekey": "B" * 44,
+            "signed_prekey_id": 1,
+            "signed_prekey_signature": "C" * 44,
+        }
+        res = self.client.put("/api/me/keys", headers=auth(ALICE), json=payload)
+        self.assertEqual(res.status_code, 201)
+        self.assertEqual(res.get_json()["keys"]["key_version"], 1)
+        # Rotating appends a new version (history preserved).
+        payload["identity_key"] = "D" * 44
+        res = self.client.put("/api/me/keys", headers=auth(ALICE), json=payload)
+        self.assertEqual(res.get_json()["keys"]["key_version"], 2)
+
+        res = self.client.get(f"/api/users/{ALICE}/keys", headers=auth(BOB))
+        keys = res.get_json()["keys"]
+        self.assertEqual(keys["key_version"], 2)
+        self.assertEqual(keys["identity_key"], "D" * 44)
+
+    def test_public_keys_validation(self):
+        res = self.client.put(
+            "/api/me/keys",
+            headers=auth(ALICE),
+            json={"identity_key": "short", "signed_prekey": "B" * 44,
+                  "signed_prekey_id": 1, "signed_prekey_signature": "C" * 44},
+        )
+        self.assertEqual(res.status_code, 422)
+        res = self.client.put(
+            "/api/me/keys",
+            headers=auth(ALICE),
+            json={"identity_key": "A" * 44, "signed_prekey": "B" * 44,
+                  "signed_prekey_id": 0, "signed_prekey_signature": "C" * 44},
+        )
+        self.assertEqual(res.status_code, 422)
+
+    def test_key_backup_is_owner_only_and_wrapped(self):
+        blob = '{"v":1,"kdf":"pbkdf2-sha256","kdfParams":{"iterations":600000,"salt":"c2FsdHNhbHRzYWx0c2FsdA=="}, "nonce":"bm9uY2Vub25jZQ==", "ct":"' + "Q" * 64 + '"}'
+        res = self.client.put(
+            "/api/me/backup",
+            headers=auth(ALICE),
+            json={
+                "wrapped_key_ciphertext": blob,
+                "kdf": "pbkdf2-sha256",
+                "kdf_params": {"iterations": 600000},
+            },
+        )
+        self.assertEqual(res.status_code, 200)
+        res = self.client.get("/api/me/backup", headers=auth(ALICE))
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.get_json()["backup"]["kdf"], "pbkdf2-sha256")
+        # Bob's backup namespace is untouched (owner-only RLS).
+        res = self.client.get("/api/me/backup", headers=auth(BOB))
+        self.assertEqual(res.status_code, 404)
+
+    def test_key_backup_validation(self):
+        self.assertEqual(
+            self.client.put(
+                "/api/me/backup",
+                headers=auth(ALICE),
+                json={"wrapped_key_ciphertext": "x" * 64, "kdf": "md5",
+                      "kdf_params": {}},
+            ).status_code,
+            422,
+        )
+        self.assertEqual(
+            self.client.put(
+                "/api/me/backup",
+                headers=auth(ALICE),
+                json={"wrapped_key_ciphertext": "short", "kdf": "pbkdf2-sha256",
+                      "kdf_params": {"iterations": 600000}},
+            ).status_code,
+            422,
+        )
+
     # ------------------------------------------------------------- helpers
 
     def _conv(self, user_a: str, user_b: str) -> str:

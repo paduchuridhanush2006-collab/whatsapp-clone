@@ -28,6 +28,7 @@ def create_app(config_object=None) -> Flask:
 
     from app.routes.conversations import conversations_bp
     from app.routes.health import health_bp
+    from app.routes.keys import keys_bp
     from app.routes.messages import messages_bp
     from app.routes.receipts import receipts_bp
     from app.routes.users import users_bp
@@ -37,6 +38,7 @@ def create_app(config_object=None) -> Flask:
     app.register_blueprint(messages_bp, url_prefix="/api")
     app.register_blueprint(receipts_bp, url_prefix="/api")
     app.register_blueprint(users_bp, url_prefix="/api")
+    app.register_blueprint(keys_bp, url_prefix="/api")
 
     _register_error_handlers(app)
     return app

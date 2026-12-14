@@ -114,8 +114,8 @@ const ROADMAP = [
   { n: 3, name: 'Supabase schema & RLS', state: 'done' },
   { n: 4, name: 'Authentication & email verification', state: 'done' },
   { n: 5, name: 'Flask API', state: 'done' },
-  { n: 6, name: 'End-to-end encryption', state: 'current' },
-  { n: 7, name: 'Real-time messaging', state: 'planned' },
+  { n: 6, name: 'End-to-end encryption', state: 'done' },
+  { n: 7, name: 'Real-time messaging', state: 'current' },
   { n: 8, name: 'Security testing & hardening', state: 'planned' },
   { n: 9, name: 'Vercel & Supabase deployment', state: 'planned' },
   { n: 10, name: 'Final integration & testing', state: 'planned' },
@@ -216,7 +216,7 @@ export default function Landing() {
           <div className="fade-in">
             <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs font-semibold text-brand-strong">
               <span className="h-1.5 w-1.5 rounded-full bg-brand-strong" />
-              Preview build · Phase 5 of 10
+              Preview build · Phase 6 of 10
             </span>
             <h1 className="mt-6 text-4xl font-semibold leading-[1.08] tracking-tight text-ink md:text-[3.4rem]">
               Private messaging,
@@ -348,10 +348,11 @@ export default function Landing() {
           </div>
           <p className="mt-8 rounded-2xl border border-line bg-surface-2/60 p-5 text-sm leading-relaxed text-ink-soft">
             <strong className="text-ink">Honest status:</strong> end-to-end
-            encryption is being implemented in Phase 6 and will not be claimed
-            as complete until it passes independent testing in Phases 8 and 10.
-            This preview build is a UI and infrastructure scaffold — do not
-            share sensitive information in it.
+            encryption (Signal Protocol: X3DH + Double Ratchet) is implemented
+            and unit-tested (11 crypto tests). It will not be claimed as
+            production-ready until it passes the security test phases (8 and
+            10). This preview build is still under active construction — do
+            not share sensitive information in it.
           </p>
         </div>
       </section>
@@ -412,7 +413,7 @@ export default function Landing() {
             <div>
               <p className="text-sm font-semibold text-ink">Cipher</p>
               <p className="text-xs text-ink-soft">
-                Preview build · Phase 5 · Encryption not yet active
+                Preview build · Phase 6 · Encryption under test
               </p>
             </div>
           </div>
