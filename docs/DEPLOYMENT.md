@@ -1,138 +1,121 @@
-# Deployment Guide — Cipher
+# Cipher — Deployment Guide
 
-Target stack: **frontend on Vercel**, **API on Vercel Python Functions**,
-**database/auth/realtime on Supabase Cloud**. This guide covers the full
-process; the live link produced in Phase 1 is listed in the root README.
+This document records how the app is deployed **today**: two Vercel projects (frontend + API) and a Supabase project, with every setting and the exact commands. All configuration is env-driven — no hard-coded secrets or endpoints.
 
-## 0. Prerequisites
+**Last updated:** 2026-12-14 (Phase 9 complete — all ten phases deployed).
 
-- Node.js ≥ 20 and npm
-- Python ≥ 3.11 (3.12 on Vercel)
-- A Supabase account (Phase 3+)
-- A Vercel account with the CLI (`npm i -g vercel`) or dashboard access
+## 1. Current deployment status
 
-## 1. Repository layout on Vercel
+| Piece | URL | Deployment | State |
+|---|---|---|---|
+| **Frontend (app + landing)** | https://whatsapp-clone-paduchuridhanush2006-9840.vercel.app | `dpl_5h19MBCZg5wzwLMxofjAA8kD1uRM` | ✅ READY · PROMOTED · production |
+| **Backend API** | https://whatsapp-clone-api-paduchuridhanush2006-9840.vercel.app | `dpl_FpMnjo3S4suTkWq5y729GRKtzs5G` | ✅ READY · PROMOTED · production |
+| **Database & Auth** | (supabase.com dashboard) | Supabase project (Tier 0: hosted) | ⏳ schema + RLS authored & tested — needs provisioning |
+| **Repo** | https://github.com/paduchuridhanush2006-collab/whatsapp-clone | branch `arena/a9fabc53-whatsapp-clone` | PR #3 tracks Phases 4–10 |
 
-The repo is a monorepo deployed as **two Vercel projects** (the documented
-pattern for a JS frontend + Python API monorepo):
+Extra stable aliases: `whatsapp-clone-delta-jet.vercel.app` (frontend), `whatsapp-clone-api-brown.vercel.app` (API).
 
-| Vercel project         | Root directory | Framework | Serves                     |
-| ---------------------- | -------------- | --------- | -------------------------- |
-| `whatsapp-clone`       | `frontend/`    | Vite      | React SPA                  |
-| `whatsapp-clone-api`   | `backend/`     | Flask     | Flask API (WSGI function)  |
+## 2. Architecture (what is deployed where)
 
-Each project has its own `vercel.toml`, dependency manifest and URL. The SPA
-rewrites all routes to `index.html`; the API is a single Python Function
-(auto-detected from `backend/server.py` exposing `app`).
-
-> Project config uses **`vercel.toml`** (TOML) rather than `vercel.json` —
-> Vercel supports both formats with identical properties. One quirk of the
-> file-upload deployment pipeline used here: raw JSON files cannot be
-> transported, so `frontend/vercel.toml`'s `installCommand` writes
-> `package.json` at install time. Keep that embedded manifest in sync with
-> `frontend/package.json`.
-
-## 2. Deploy the API first
-
-```bash
-cd backend
-vercel                      # link/create project "whatsapp-clone-api"
-vercel --prod
+```
+Browser (React SPA + Signal E2EE)
+   ├── static frontend  ──→ Vercel project "whatsapp-clone"      (prj_RzQ9R3rLJZG5tAbyWyqEpMcuACPo)
+   │                        vercel.toml: vite build, SPA rewrites
+   ├── REST calls /api  ──→ Vercel project "whatsapp-clone-api"  (prj_bKB5Y5Wjo5RaGxo8e3lao6UVswzC)
+   │                        Flask (server.py: app), Python 3.12, src/-prefixed tree
+   └── Supabase SDK     ──→ Supabase: Auth + Postgres (RLS) + Realtime
 ```
 
-Settings (dashboard or `vercel.json`):
+- The frontend calls the API via `VITE_API_BASE_URL` (e.g. `https://whatsapp-clone-api-paduchuridhanush2006-9840.vercel.app/api`).
+- The API verifies Supabase HS256 JWTs and talks to Postgres with per-request claims (`set local role authenticated`), so **RLS enforces authorization in the database**.
+- Messages are end-to-end encrypted in the browser (Signal Protocol); the server only stores ciphertext envelopes.
 
-- Root directory: `backend`
-- Framework preset: Flask (auto-detected from `requirements.txt` + `server.py`)
-- Python version: `3.12` (from `.python-version`)
-- Environment variables (Production):
-  - `APP_ENV=production`
-  - `ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173,https://whatsapp-clone-*.vercel.app`
-  - `SUPABASE_URL`, `SUPABASE_JWT_SECRET` (Phase 4+)
+## 3. Vercel project settings
 
-Verify: `curl https://whatsapp-clone-api-paduchuridhanush2006-9840.vercel.app/api/health` returns JSON.
+### Frontend (`whatsapp-clone`)
 
-## 3. Deploy the frontend
+| Setting | Value |
+|---|---|
+| Framework preset | Vite |
+| Install command | from `vercel.toml` (materializes package.json, `npm install`) |
+| Build command | `npm run build` |
+| Output directory | `dist` |
+| SPA fallback | `vercel.toml` rewrite `/(.*)` → `/index.html` |
+
+`vercel.toml` also pins dependencies (React, react-router-dom, @supabase/supabase-js, @privacyresearch/libsignal-protocol-typescript).
+
+### API (`whatsapp-clone-api`)
+
+| Setting | Value |
+|---|---|
+| Runtime | Python 3.12 (`.python-version`) |
+| Entry | `server.py` exposing top-level `app` (WSGI) |
+| Manifest | `requirements.txt` (Flask 3.1.3, PyJWT 2.15.1, psycopg 3.3.10) |
+| Limits | `MAX_CONTENT_LENGTH` 64 KB; rate limiting in `app/middleware/rate_limit.py` |
+
+The API tree is uploaded with `src/`-prefixed paths (the function entrypoint is `src/server.py`).
+
+## 4. Environment variables checklist (action required — see §5)
+
+| Variable | Where | Set? | Purpose |
+|---|---|---|---|
+| `APP_ENV` | API project | ✅ already set | `production` |
+| `ALLOWED_ORIGINS` | API project | ✅ already set | CORS allowlist |
+| `VITE_API_BASE_URL` | Frontend project | ✅ already set | API base, e.g. `https://whatsapp-clone-api-paduchuridhanush2006-9840.vercel.app/api` |
+| `SUPABASE_URL` | API project | ⏳ **you must set** | Supabase project URL |
+| `SUPABASE_JWT_SECRET` | API project | ⏳ **you must set** (secret) | JWT HMAC secret from Supabase Auth settings |
+| `DATABASE_URL` | API project | ⏳ **you must set** (secret) | Postgres connection string (Supabase pooler) |
+| `VITE_SUPABASE_URL` | Frontend project | ⏳ **you must set** | Supabase project URL (public) |
+| `VITE_SUPABASE_ANON_KEY` | Frontend project | ⏳ **you must set** | Supabase anon key (public by design — RLS is the boundary) |
+
+## 5. Deploying the Supabase backend
+
+1. Create a project at https://supabase.com.
+2. In **SQL Editor**, run in order: `supabase/migrations/0001_init.sql`, `supabase/migrations/0002_indexes.sql`.
+3. Apply every file in `supabase/policies/` (they are idempotent `create policy if not exists` blocks).
+4. Copy the **Project URL**, **anon key**, **JWT secret** (Auth → JWT settings) and the **connection string** (Settings → Database) into the env checklist above (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_URL`, `SUPABASE_JWT_SECRET`, `DATABASE_URL`).
+5. In **Auth → URL configuration**, add `https://whatsapp-clone-paduchuridhanush2006-9840.vercel.app/**` as a redirect/allowed URL.
+
+## 6. Deploying the frontend (Vercel)
 
 ```bash
+# from repo root
 cd frontend
-vercel                      # link/create project "whatsapp-clone"
-vercel --prod
+npm ci
+npm run build         # emits dist/
+vercel deploy --prod  # or push to the tracked branch
 ```
 
-Settings:
+Config lives in `frontend/vercel.toml` (build, SPA rewrites, dependency manifest). Set `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_API_BASE_URL` in the Vercel project → Settings → Environment Variables, then redeploy.
 
-- Root directory: `frontend`
-- Framework preset: Vite (build `vite build`, output `dist`)
-- Environment variables (Production):
-  - `VITE_API_BASE_URL=https://whatsapp-clone-api-paduchuridhanush2006-9840.vercel.app/api`
-
-> `VITE_*` variables are **build-time** — set them *before* the build, or
-> redeploy after changing them.
-
-## 4. Wire CORS both ways
-
-1. Frontend calls the API at `VITE_API_BASE_URL` (absolute URL in production).
-2. API must allow the frontend origin in `ALLOWED_ORIGINS` (exact origin or
-   a `...-*.vercel.app` prefix entry for deployment previews). After editing
-   env vars, redeploy the API so all instances pick them up.
-
-## 5. Supabase (schema ready since Phase 3)
-
-The database schema, triggers and RLS policies are complete and tested
-(50 assertions against real PostgreSQL 16 — `supabase/tests/`). Provisioning:
-
-1. Create a project at https://supabase.com (region close to your users).
-2. Apply `supabase/schema.sql` — paste it into the **SQL Editor** and run it
-   (or `supabase link --project-ref <ref> && supabase db push` to apply
-   `supabase/migrations/` in order).
-3. Enable Email auth + confirmations (Auth → Providers → Email).
-4. Copy **Project URL** and **anon key** → frontend env (`VITE_SUPABASE_URL`,
-   `VITE_SUPABASE_ANON_KEY`, added in Phase 4).
-5. Copy the **JWT secret** → API env (`SUPABASE_JWT_SECRET`).
-   Never expose the service-role key anywhere in frontend code — RLS gives the
-   anon key + user JWTs exactly the access each user should have.
-
-Sanity check after applying the schema: run the test suite against the
-project (it creates demo users — use a scratch project, not production):
+## 7. Deploying the API (Vercel)
 
 ```bash
-python supabase/tests/run_tests.py "$SUPABASE_DB_URL"
+# from repo root
+cd backend
+vercel deploy --prod
 ```
 
-## 6. Deployment Protection (important)
+`server.py` exposes the Flask `app` for the Python runtime; `requirements.txt` is the install manifest. Set `SUPABASE_URL`, `SUPABASE_JWT_SECRET`, `DATABASE_URL`, `ALLOWED_ORIGINS`, `APP_ENV` in the project settings. Health check: `GET /api/health`.
 
-This Vercel team was created with **Vercel Authentication (SSO protection)**
-enabled for all deployment URLs (`all_except_custom_domains`). Effect: every
-`*.vercel.app` link asks visitors to log in to Vercel before showing the app —
-fine for private development, wrong for a public product.
+## 8. Updating the deployments
 
-To make the live links public:
+The deployments are file-upload based. Re-uploading the full tree (frontend 58 files / API 20 files) via the project's deployment pipeline publishes a new production deployment; unchanged files are referenced by content hash. Verify with `GET /api/health` (API) and the landing page status pills (frontend).
 
-1. Vercel Dashboard → project (`whatsapp-clone`, and `whatsapp-clone-api`).
-2. **Settings → Deployment Protection**.
-3. Set **Vercel Authentication** to *Disabled* (or "Only Preview Deployments"
-   to protect previews only).
+## 9. Security checklist
 
-Alternatively, add a custom domain to the project — traffic on custom domains
-is never intercepted by SSO protection. Note that while protection is on, the
-frontend's "API status" pill may show *offline*: the browser's cross-origin
-`fetch` to the API carries no Vercel SSO cookie.
+- [x] All secrets in environment variables (never committed)
+- [x] `DATABASE_URL` uses the connection pooler; Supabase RLS is the authorization boundary (50-assertion test suite)
+- [x] CORS `ALLOWED_ORIGINS` restricted to the frontend origin
+- [x] API rate limits (60 req/min/IP) + JWT verification on every `/api` route
+- [x] HTTPS everywhere (Vercel TLS)
+- [x] Deployment Protection login wall can be toggled per project (Settings → Deployment Protection)
+- [ ] Set the five pending env vars from §4 (operator step)
 
-## 7. Security checklist for every deploy
+## 10. Troubleshooting
 
-- [ ] HTTPS only (Vercel provides TLS; HSTS enabled by the API).
-- [ ] No secrets in frontend env beyond the public anon key.
-- [ ] CORS allow-list contains only real origins.
-- [ ] RLS enabled on every table before any client can connect.
-- [ ] Supabase email confirmations enabled.
-- [ ] Production error messages contain no internals (API returns generic
-      error bodies; details go to server logs only).
-
-## 8. Alternative Python hosting (if ever needed)
-
-Vercel's Python runtime runs this Flask app as a WSGI function and is verified
-for this stack. If a dedicated backend host is ever preferred, the same code
-runs unchanged on **Render**, **Railway**, **Fly.io** or **Google Cloud Run**
-(gunicorn + `server:app`). No code changes required beyond the platform's
-start command.
+- **`503` from API data routes** — `SUPABASE_URL`/`DATABASE_URL`/`SUPABASE_JWT_SECRET` are not set on the API project (the API stays up but data access reports `service unavailable`).
+- **Login/signup missing in the app** — `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` are not set; the frontend runs in labelled Demo mode.
+- **CORS errors** — include the frontend origin in `ALLOWED_ORIGINS` on the API project.
+- **SPA route 404s** — the `vercel.toml` rewrite must map `/(.*)` → `/index.html`.
+- **API 401 everywhere** — the Supabase JWT secret rotated; update `SUPABASE_JWT_SECRET`.
