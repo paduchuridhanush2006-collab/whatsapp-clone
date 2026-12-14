@@ -1,0 +1,6 @@
+# Runtime dependencies for the Flask API.
+#
+# IMPORTANT (Vercel): keep exactly one Python manifest. Do NOT add a
+# pyproject.toml alongside this file — Vercel's uv-based installer prefers
+# pyproject.toml and can end up installing nothing (vercel/vercel#14041).
+Flask==3.1.3

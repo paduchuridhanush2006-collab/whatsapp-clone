@@ -1,0 +1,7 @@
+# Cipher API — Vercel function settings.
+# TOML is used instead of vercel.json; both formats are equivalent on Vercel.
+"$schema" = "https://openapi.vercel.sh/vercel.json"
+
+[functions."server.py"]
+maxDuration = 30
+excludeFiles = "{tests/**,**/*.test.py,**/test_*.py,.venv/**}"
