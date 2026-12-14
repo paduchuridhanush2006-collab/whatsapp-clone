@@ -7,7 +7,7 @@ import { SearchIcon, UserIcon } from './icons.jsx';
 
 /** NewChatModal — pick a contact to start (or reopen) a conversation. */
 export default function NewChatModal({ open, onClose, onStarted }) {
-  const { searchContacts, startConversation } = useChat();
+  const { conversations, searchContacts, startConversation } = useChat();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
 

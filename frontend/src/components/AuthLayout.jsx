@@ -61,7 +61,7 @@ export default function AuthLayout({ title, subtitle, children, footer }) {
 
         <p className="relative flex items-center gap-2 text-xs text-white/70">
           <ShieldIcon className="h-4 w-4" />
-          Preview build · encryption activates in Phase 6
+          Preview build · encryption active (Phase 6)
         </p>
       </div>
 
