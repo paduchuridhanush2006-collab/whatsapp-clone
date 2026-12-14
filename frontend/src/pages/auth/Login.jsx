@@ -1,17 +1,17 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 
-import AuthLayout, { PreviewNotice } from '../../components/AuthLayout.jsx';
+import AuthLayout, { ModeNotice } from '../../components/AuthLayout.jsx';
 import Button from '../../components/Button.jsx';
 import Input from '../../components/Input.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { validateEmail, validatePassword } from '../../utils/validators.js';
 
-/** Login — email + password sign-in (Supabase Auth in Phase 4). */
+/** Login — email + password sign-in (Supabase Auth). */
 export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { signIn } = useAuth();
+  const { signIn, isDemo } = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -54,10 +54,7 @@ export default function Login() {
       }
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
-        <PreviewNotice>
-          Preview build — any email and password will sign you in. Real
-          authentication (with email verification) arrives in Phase 4.
-        </PreviewNotice>
+        <ModeNotice />
 
         {formError && (
           <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-600 dark:text-rose-400">
@@ -91,6 +88,7 @@ export default function Login() {
           >
             Forgot password?
           </Link>
+          {isDemo && <span className="text-xs text-ink-soft">Demo accepts any password</span>}
         </div>
 
         <Button type="submit" size="lg" className="w-full" disabled={busy}>

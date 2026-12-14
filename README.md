@@ -4,11 +4,11 @@ A production-oriented, privacy-first messaging app: email accounts, real-time
 one-to-one chat, and **genuine end-to-end encryption** — keys are generated on
 the user's device and the server only ever stores ciphertext.
 
-> **Status: Phase 3 of 10 — Supabase schema & RLS.** This is an honest
-> preview build: the UI shell, tooling and infrastructure are live, but
-> accounts, messaging and encryption are **not yet enabled**. The app will not
-> be described as end-to-end encrypted until the implementation exists (Phase 6)
-> and passes independent testing (Phases 8 and 10).
+> **Status: Phase 4 of 10 — Authentication & email verification.** This is an
+> honest preview build: the UI, schema, RLS and Supabase Auth wiring are in
+> place, but live messaging and encryption are **not yet enabled**. The app
+> will not be described as end-to-end encrypted until the implementation
+> exists (Phase 6) and passes independent testing (Phases 8 and 10).
 
 **Live link:** see the "Live link" section below (deployed on Vercel).
 
@@ -48,8 +48,9 @@ whatsapp-clone/
 │       ├── pages/            ← Landing, AppHome, Settings,
 │       │                        auth/{Login,Signup,ForgotPassword,ResetPassword}
 │       ├── hooks/            ← useApiHealth
-│       ├── services/         ← config.js (API base URL), mockData.js (Phase 2
-│       │                        preview fixtures — replaced in Phases 4–7)
+│       ├── services/         ← config.js, supabase.js (client factory),
+│       │                        authService.js (Supabase Auth + labelled
+│       │                        demo fallback), mockData.js (preview fixtures)
 │       ├── crypto/           ← E2EE engine (Phase 6 — empty by design)
 │       ├── context/          ← ThemeContext, AuthContext, ChatContext (mock
 │       │                        adapters, swap-ready for Supabase/Flask)
@@ -148,7 +149,7 @@ npm run dev
 The Vite dev server proxies `/api/*` to Flask, so the browser works
 same-origin with no CORS involved in development.
 
-## Testing (Phases 1–3)
+## Testing (Phases 1–4)
 
 **Phase 1 — infrastructure:**
 1. **Frontend builds cleanly:** `cd frontend && npm run build`
@@ -184,6 +185,15 @@ isolation, sender-spoofing protection, receipt ordering, leave/cleanup,
 owner-only key backups and anon denial. Details:
 [`supabase/tests/README.md`](supabase/tests/README.md).
 
+**Phase 4 — authentication:** register at `/signup` → verification email →
+confirm → sign in at `/login`; forgot-password emails a reset link that opens
+`/reset-password`; logout from the sidebar. With no Supabase env vars the app
+runs a clearly-labelled **Demo mode** (simulated accounts, no emails).
+Service tests:
+```bash
+cd frontend && node --test tests/auth.test.mjs   # 12 passing
+```
+
 ## Live link
 
 Phase 1 deployed the full stack to Vercel for infrastructure verification
@@ -205,8 +215,8 @@ Phase 1 deployed the full stack to Vercel for infrastructure verification
 | 1     | Project setup & architecture             | ✅ done    |
 | 2     | React frontend & responsive UI           | ✅ done    |
 | 3     | Supabase schema & RLS                    | ✅ done    |
-| 4     | Authentication & email verification      | ⏳ next    |
-| 5     | Flask API                                | planned    |
+| 4     | Authentication & email verification      | ✅ done    |
+| 5     | Flask API                                | ⏳ next    |
 | 6     | End-to-end encryption (Web Crypto)       | planned    |
 | 7     | Real-time messaging                      | planned    |
 | 8     | Security testing & hardening             | planned    |
