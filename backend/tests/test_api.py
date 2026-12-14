@@ -379,6 +379,86 @@ class ApiTestCase(unittest.TestCase):
             ).fetchone()
         self.assertEqual(count[0], 0)
 
+    # ------------------------------------------------- security hardening
+
+    def test_tokens_in_query_or_body_are_rejected(self):
+        """Authorization only counts as a Bearer header — never URL/body."""
+        self.assertEqual(
+            self.client.get(f"/api/conversations?access_token={mint_token(ALICE)}").status_code,
+            401,
+        )
+        self.assertEqual(
+            self.client.post(
+                "/api/conversations",
+                json={"peer_id": BOB, "access_token": mint_token(ALICE)},
+            ).status_code,
+            401,
+        )
+
+    def test_expired_token_cannot_write(self):
+        res = self.client.post(
+            "/api/conversations",
+            headers=auth(ALICE, ttl=-1),
+            json={"peer_id": BOB},
+        )
+        self.assertEqual(res.status_code, 401)
+
+    def test_oversized_body_rejected(self):
+        res = self.client.post(
+            "/api/conversations",
+            headers=auth(ALICE),
+            json={"peer_id": BOB, "padding": "x" * (70 * 1024)},
+        )
+        self.assertEqual(res.status_code, 413)
+
+    def test_invalid_json_is_rejected(self):
+        res = self.client.post(
+            "/api/conversations",
+            headers=auth(ALICE),
+            data='{"peer_id": ',
+            content_type="application/json",
+        )
+        self.assertIn(res.status_code, (400, 422))
+
+    def test_wrong_methods_are_405(self):
+        self.assertEqual(
+            self.client.patch("/api/conversations", headers=auth(ALICE)).status_code, 405
+        )
+        self.assertEqual(self.client.delete("/api/health").status_code, 405)
+
+    def test_xss_style_payload_cannot_enter_as_message(self):
+        """HTML/script payloads are not base64 envelopes — refused at the door."""
+        conv = self._conv(ALICE, BOB)
+        for payload in (
+            "<script>alert(1)</script>",
+            "javascript:alert(1)",
+            '"; drop table messages; --',
+        ):
+            res = self.client.post(
+                f"/api/conversations/{conv}/messages",
+                headers=auth(ALICE),
+                json={"ciphertext": payload},
+            )
+            self.assertEqual(res.status_code, 422, payload)
+
+    def test_forged_cross_user_receipts_blocked(self):
+        """Receipt forgery attempts (Carol on Alice↔Bob traffic) get 404/422."""
+        conv = self._conv(ALICE, BOB)
+        res = self.client.post(
+            f"/api/conversations/{conv}/messages",
+            headers=auth(ALICE),
+            json={"ciphertext": TEST_ENVELOPE},
+        )
+        msg_id = res.get_json()["message"]["id"]
+        self.assertIn(
+            self.client.post(
+                f"/api/messages/{msg_id}/receipts",
+                headers=auth(CAROL),
+                json={"status": "read"},
+            ).status_code,
+            (403, 404, 422),
+        )
+
     # ---------------------------------------------------------- key material
 
     def test_publish_and_fetch_public_keys(self):
