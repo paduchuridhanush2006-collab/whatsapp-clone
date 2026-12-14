@@ -4,3 +4,5 @@
 # pyproject.toml alongside this file — Vercel's uv-based installer prefers
 # pyproject.toml and can end up installing nothing (vercel/vercel#14041).
 Flask==3.1.3
+PyJWT==2.15.1
+psycopg[binary]==3.3.10

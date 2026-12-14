@@ -152,6 +152,11 @@ export function createSupabaseAuthService(client) {
       if (error) throw mapError(error);
     },
 
+    async getAccessToken() {
+      const { data } = await client.auth.getSession();
+      return data?.session?.access_token ?? null;
+    },
+
     async sendPasswordReset(email) {
       const { error } = await client.auth.resetPasswordForEmail(email, {
         emailRedirectTo: `${globalThis.location?.origin ?? ''}/reset-password`,
@@ -254,6 +259,10 @@ export function createDemoAuthService(storage = globalThis.localStorage) {
     async signOut() {
       save(null);
       listeners.forEach((cb) => cb(null));
+    },
+
+    async getAccessToken() {
+      return null; // demo mode has no backend session
     },
 
     async sendPasswordReset() {

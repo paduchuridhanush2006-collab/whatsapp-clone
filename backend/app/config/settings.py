@@ -19,7 +19,7 @@ class BaseConfig:
     APP_NAME = "Cipher API"
     APP_VERSION = "0.1.0"
     # Surfaced by /api/health so clients can show which build phase is live.
-    BUILD_PHASE = 1
+    BUILD_PHASE = 5
 
     JSON_SORT_KEYS = False
 
@@ -33,11 +33,20 @@ class BaseConfig:
         )
     )
 
-    # --- Supabase (used from Phase 4 onward) ------------------------------
+    # --- Supabase (Phase 5) ---------------------------------------------
     # The API verifies Supabase-issued JWTs; it never stores or receives
     # passwords. SUPABASE_JWT_SECRET must come from the project's API settings.
     SUPABASE_URL = os.environ.get("SUPABASE_URL", "")
     SUPABASE_JWT_SECRET = os.environ.get("SUPABASE_JWT_SECRET", "")
+
+    # PostgreSQL connection string (Supabase pooled connection string in
+    # production). Queries run as the VERIFIED user via SET LOCAL ROLE
+    # authenticated — Row Level Security is the authorization boundary.
+    # When empty, data endpoints answer 503 and /api/health reports it.
+    DATABASE_URL = os.environ.get("DATABASE_URL", "")
+
+    # Rate limiting (in-memory sliding window; see middleware/rate_limit.py).
+    MAX_CONTENT_LENGTH = 64 * 1024  # request bodies are tiny JSON envelopes
 
     # Vercel terminates TLS and forwards X-Forwarded-Proto.
     PREFERRED_URL_SCHEME = "https"

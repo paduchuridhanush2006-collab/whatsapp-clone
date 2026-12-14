@@ -4,11 +4,12 @@ A production-oriented, privacy-first messaging app: email accounts, real-time
 one-to-one chat, and **genuine end-to-end encryption** — keys are generated on
 the user's device and the server only ever stores ciphertext.
 
-> **Status: Phase 4 of 10 — Authentication & email verification.** This is an
-> honest preview build: the UI, schema, RLS and Supabase Auth wiring are in
-> place, but live messaging and encryption are **not yet enabled**. The app
-> will not be described as end-to-end encrypted until the implementation
-> exists (Phase 6) and passes independent testing (Phases 8 and 10).
+> **Status: Phase 5 of 10 — Flask API & chat endpoints.** This is an honest
+> preview build: the UI, schema, RLS, Supabase Auth and the REST API are in
+> place and tested, but live messaging and encryption are **not yet enabled**.
+> The app will not be described as end-to-end encrypted until the
+> implementation exists (Phase 6) and passes independent testing (Phases 8
+> and 10).
 
 **Live link:** see the "Live link" section below (deployed on Vercel).
 
@@ -194,6 +195,17 @@ Service tests:
 cd frontend && node --test tests/auth.test.mjs   # 12 passing
 ```
 
+**Phase 5 — Flask API:** the REST API (`/api/conversations`, `/api/…/messages`,
+`/api/messages/<id>/receipts`, `/api/users/search`, `/api/me`) verifies
+Supabase JWTs and runs every query as the verified user (`SET LOCAL ROLE
+authenticated`), so the database's RLS is the authorization boundary. Bodies
+must be base64 ciphertext envelopes — plaintext cannot enter the API at all.
+
+```bash
+.venv/bin/python backend/tests/test_api.py   # 20 passing (real PostgreSQL + RLS)
+cd frontend && node --test tests/auth.test.mjs tests/chatService.test.mjs  # 18 passing
+```
+
 ## Live link
 
 Phase 1 deployed the full stack to Vercel for infrastructure verification
@@ -216,8 +228,8 @@ Phase 1 deployed the full stack to Vercel for infrastructure verification
 | 2     | React frontend & responsive UI           | ✅ done    |
 | 3     | Supabase schema & RLS                    | ✅ done    |
 | 4     | Authentication & email verification      | ✅ done    |
-| 5     | Flask API                                | ⏳ next    |
-| 6     | End-to-end encryption (Web Crypto)       | planned    |
+| 5     | Flask API                                | ✅ done    |
+| 6     | End-to-end encryption (Web Crypto)       | ⏳ next    |
 | 7     | Real-time messaging                      | planned    |
 | 8     | Security testing & hardening             | planned    |
 | 9     | Vercel + Supabase deployment             | planned    |
