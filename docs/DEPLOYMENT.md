@@ -21,9 +21,16 @@ pattern for a JS frontend + Python API monorepo):
 | `whatsapp-clone`       | `frontend/`    | Vite      | React SPA                  |
 | `whatsapp-clone-api`   | `backend/`     | Flask     | Flask API (WSGI function)  |
 
-Each project has its own `vercel.json`, dependency manifest and URL. The SPA
+Each project has its own `vercel.toml`, dependency manifest and URL. The SPA
 rewrites all routes to `index.html`; the API is a single Python Function
 (auto-detected from `backend/server.py` exposing `app`).
+
+> Project config uses **`vercel.toml`** (TOML) rather than `vercel.json` —
+> Vercel supports both formats with identical properties. One quirk of the
+> file-upload deployment pipeline used here: raw JSON files cannot be
+> transported, so `frontend/vercel.toml`'s `installCommand` writes
+> `package.json` at install time. Keep that embedded manifest in sync with
+> `frontend/package.json`.
 
 ## 2. Deploy the API first
 
@@ -40,10 +47,10 @@ Settings (dashboard or `vercel.json`):
 - Python version: `3.12` (from `.python-version`)
 - Environment variables (Production):
   - `APP_ENV=production`
-  - `ALLOWED_ORIGINS=https://whatsapp-clone.vercel.app,https://whatsapp-clone-*.vercel.app`
+  - `ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173,https://whatsapp-clone-*.vercel.app`
   - `SUPABASE_URL`, `SUPABASE_JWT_SECRET` (Phase 4+)
 
-Verify: `curl https://whatsapp-clone-api.vercel.app/api/health` returns JSON.
+Verify: `curl https://whatsapp-clone-api-paduchuridhanush2006-9840.vercel.app/api/health` returns JSON.
 
 ## 3. Deploy the frontend
 
@@ -58,7 +65,7 @@ Settings:
 - Root directory: `frontend`
 - Framework preset: Vite (build `vite build`, output `dist`)
 - Environment variables (Production):
-  - `VITE_API_BASE_URL=https://whatsapp-clone-api.vercel.app/api`
+  - `VITE_API_BASE_URL=https://whatsapp-clone-api-paduchuridhanush2006-9840.vercel.app/api`
 
 > `VITE_*` variables are **build-time** — set them *before* the build, or
 > redeploy after changing them.
@@ -80,7 +87,26 @@ Settings:
 5. Copy the **JWT secret** → API env (`SUPABASE_JWT_SECRET`).
    Never expose the service-role key anywhere in frontend code.
 
-## 6. Security checklist for every deploy
+## 6. Deployment Protection (important)
+
+This Vercel team was created with **Vercel Authentication (SSO protection)**
+enabled for all deployment URLs (`all_except_custom_domains`). Effect: every
+`*.vercel.app` link asks visitors to log in to Vercel before showing the app —
+fine for private development, wrong for a public product.
+
+To make the live links public:
+
+1. Vercel Dashboard → project (`whatsapp-clone`, and `whatsapp-clone-api`).
+2. **Settings → Deployment Protection**.
+3. Set **Vercel Authentication** to *Disabled* (or "Only Preview Deployments"
+   to protect previews only).
+
+Alternatively, add a custom domain to the project — traffic on custom domains
+is never intercepted by SSO protection. Note that while protection is on, the
+frontend's "API status" pill may show *offline*: the browser's cross-origin
+`fetch` to the API carries no Vercel SSO cookie.
+
+## 7. Security checklist for every deploy
 
 - [ ] HTTPS only (Vercel provides TLS; HSTS enabled by the API).
 - [ ] No secrets in frontend env beyond the public anon key.
@@ -90,7 +116,7 @@ Settings:
 - [ ] Production error messages contain no internals (API returns generic
       error bodies; details go to server logs only).
 
-## 7. Alternative Python hosting (if ever needed)
+## 8. Alternative Python hosting (if ever needed)
 
 Vercel's Python runtime runs this Flask app as a WSGI function and is verified
 for this stack. If a dedicated backend host is ever preferred, the same code

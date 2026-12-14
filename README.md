@@ -28,13 +28,12 @@ the user's device and the server only ever stores ciphertext.
 whatsapp-clone/
 ├── README.md                 ← you are here
 ├── .env.example              ← master environment reference
-├── vercel.json               ← per-project configs live in frontend/ and backend/
 ├── docs/
 │   └── DEPLOYMENT.md         ← full deployment instructions
 ├── frontend/                 ← React + Vite + Tailwind app
 │   ├── package.json
 │   ├── vite.config.js        ← dev proxy: /api → local Flask
-│   ├── vercel.json           ← SPA rewrite (all routes → index.html)
+│   ├── vercel.toml           ← Vercel config: SPA rewrites + build commands
 │   ├── public/favicon.svg
 │   └── src/
 │       ├── main.jsx          ← entry: ThemeProvider + Router
@@ -53,7 +52,7 @@ whatsapp-clone/
 │   ├── .python-version       ← 3.12 on Vercel
 │   ├── run.py                ← local dev server (port 5001)
 │   ├── server.py             ← Vercel entrypoint (exposes WSGI `app`)
-│   ├── vercel.json           ← function settings
+│   ├── vercel.toml           ← function settings
 │   └── app/
 │       ├── __init__.py       ← application factory
 │       ├── config/settings.py← env-driven config (CORS, Supabase)
@@ -162,12 +161,17 @@ same-origin with no CORS involved in development.
 
 ## Live link
 
-Deployment happens in Phase 1 (infrastructure verification) and is finalized
-in Phase 9. The current production links are recorded in the deployment log
-below and in `docs/DEPLOYMENT.md`:
+Phase 1 deployed the full stack to Vercel for infrastructure verification
+(Phase 9 finalizes deployment). Live production links:
 
-- **App (frontend):** `https://whatsapp-clone.vercel.app`
-- **API health:** `https://whatsapp-clone-api.vercel.app/api/health`
+- **App (frontend):** https://whatsapp-clone-paduchuridhanush2006-9840.vercel.app
+- **API health:** https://whatsapp-clone-api-paduchuridhanush2006-9840.vercel.app/api/health
+
+> **Note — Deployment Protection:** this Vercel team has "Vercel
+> Authentication" (SSO protection) enabled for all deployments, so the links
+> ask you to log in to Vercel first. To make them public: Vercel Dashboard →
+> project → Settings → Deployment Protection → set **Vercel Authentication**
+> to *Disabled* (or "Only Preview Deployments"). See `docs/DEPLOYMENT.md`.
 
 ## Roadmap
 
