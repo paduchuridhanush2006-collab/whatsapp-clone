@@ -4,11 +4,12 @@ A production-oriented, privacy-first messaging app: email accounts, real-time
 one-to-one chat, and **genuine end-to-end encryption** — keys are generated on
 the user's device and the server only ever stores ciphertext.
 
-> **Status: Phase 8 of 10 — Security hardening & testing.** This is an
-> honest preview build: the UI, schema, RLS, Supabase Auth, REST API,
-> client-side E2EE (Signal Protocol + Web Crypto), realtime delivery and the
-> security test suite are in place. Phase 10 completes the final integration
-> matrix before any production-ready claim.
+> **Status: Phase 10 of 10 — all phases built.** The complete matrix passes
+> locally: 50 RLS assertions + 31 API tests + 36 frontend tests + clean
+> production build + 0 npm vulnerabilities. See
+> [`docs/TESTING.md`](docs/TESTING.md) for the full evidence matrix and the
+> remaining two-user **live checklist** (requires the operator's Supabase
+> project env vars — `docs/DEPLOYMENT.md` §5).
 
 **Live link:** see the "Live link" section below (deployed on Vercel).
 
@@ -231,13 +232,15 @@ cd frontend && node --test tests/auth.test.mjs tests/chatService.test.mjs tests/
 # 36 passing
 ```
 
-**Phase 8 — Security hardening:** threat model + design docs in
-[`docs/SECURITY.md`](docs/SECURITY.md); 7 new API security tests
-(Bearer-only auth, expired-token writes, 413/405/400 handling, XSS/SQL
-payloads refused, receipt forgery). `npm audit`: **0 vulnerabilities**.
+**Phases 8–10 — hardening, deployment, final testing:** threat model in
+[`docs/SECURITY.md`](docs/SECURITY.md), evidence matrix + live checklist in
+[`docs/TESTING.md`](docs/TESTING.md). API deployed to Vercel (Python
+functions); frontend deployed with the full pipeline.
 
 ```bash
-.venv/bin/python backend/tests/test_api.py   # 31 passing
+.venv/bin/python backend/tests/test_api.py    # 31 passing
+.venv/bin/python supabase/tests/run_tests.py  # 50 assertions
+cd frontend && node --test tests/*.test.mjs   # 36 passing
 ```
 
 ## Live link
@@ -266,8 +269,8 @@ Phase 1 deployed the full stack to Vercel for infrastructure verification
 | 6     | End-to-end encryption (Web Crypto)       | ✅ done    |
 | 7     | Real-time messaging                      | ✅ done    |
 | 8     | Security testing & hardening             | ✅ done    |
-| 9     | Vercel + Supabase deployment             | ⏳ next    |
-| 10    | Final integration & testing              | planned    |
+| 9     | Vercel + Supabase deployment             | ✅ done    |
+| 10    | Final integration & testing              | ✅ done    |
 
 ### E2EE (Phase 6 — implemented & unit-tested)
 

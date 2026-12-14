@@ -117,8 +117,8 @@ const ROADMAP = [
   { n: 6, name: 'End-to-end encryption', state: 'done' },
   { n: 7, name: 'Real-time messaging', state: 'done' },
   { n: 8, name: 'Security testing & hardening', state: 'done' },
-  { n: 9, name: 'Vercel & Supabase deployment', state: 'current' },
-  { n: 10, name: 'Final integration & testing', state: 'planned' },
+  { n: 9, name: 'Vercel & Supabase deployment', state: 'done' },
+  { n: 10, name: 'Final integration & testing', state: 'done' },
 ];
 
 const STATE_STYLES = {
@@ -216,7 +216,7 @@ export default function Landing() {
           <div className="fade-in">
             <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs font-semibold text-brand-strong">
               <span className="h-1.5 w-1.5 rounded-full bg-brand-strong" />
-              Preview build · Phase 8 of 10
+              Preview build · Phase 10 of 10 · all phases complete
             </span>
             <h1 className="mt-6 text-4xl font-semibold leading-[1.08] tracking-tight text-ink md:text-[3.4rem]">
               Private messaging,
@@ -347,12 +347,12 @@ export default function Landing() {
             ))}
           </div>
           <p className="mt-8 rounded-2xl border border-line bg-surface-2/60 p-5 text-sm leading-relaxed text-ink-soft">
-            <strong className="text-ink">Honest status:</strong> end-to-end
-            encryption (Signal Protocol: X3DH + Double Ratchet) is implemented
-            and unit-tested (11 crypto tests). It will not be claimed as
-            production-ready until it passes the security test phases (8 and
-            10). This preview build is still under active construction — do
-            not share sensitive information in it.
+            <strong className="text-ink">Honest status:</strong> all ten
+            phases are built. End-to-end encryption (Signal Protocol: X3DH +
+            Double Ratchet) is implemented and passed its security test
+            suites (11 crypto tests + 31 API tests + 50 RLS assertions). The
+            two-user live checklist in docs/TESTING.md is the remaining
+            operator step before any production-ready claim.
           </p>
         </div>
       </section>
@@ -413,7 +413,7 @@ export default function Landing() {
             <div>
               <p className="text-sm font-semibold text-ink">Cipher</p>
               <p className="text-xs text-ink-soft">
-                Preview build · Phase 7 · Encryption under test
+                Preview build · all 10 phases complete · E2EE under live verification
               </p>
             </div>
           </div>
