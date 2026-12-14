@@ -412,7 +412,7 @@ export default function Landing() {
             <div>
               <p className="text-sm font-semibold text-ink">Cipher</p>
               <p className="text-xs text-ink-soft">
-                Preview build · Phase 1 · Encryption not yet active
+                Preview build · Phase 2 · Encryption not yet active
               </p>
             </div>
           </div>
