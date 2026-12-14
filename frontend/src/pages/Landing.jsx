@@ -109,8 +109,8 @@ const FEATURES = [
 ];
 
 const ROADMAP = [
-  { n: 1, name: 'Project setup & architecture', state: 'current' },
-  { n: 2, name: 'React frontend & responsive UI', state: 'planned' },
+  { n: 1, name: 'Project setup & architecture', state: 'done' },
+  { n: 2, name: 'React frontend & responsive UI', state: 'current' },
   { n: 3, name: 'Supabase schema & RLS', state: 'planned' },
   { n: 4, name: 'Authentication & email verification', state: 'planned' },
   { n: 5, name: 'Flask API', state: 'planned' },
@@ -122,11 +122,13 @@ const ROADMAP = [
 ];
 
 const STATE_STYLES = {
+  done: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
   current: 'bg-brand-strong text-white',
   planned: 'bg-surface-2 text-ink-soft',
 };
 
 const STATE_LABELS = {
+  done: 'Done',
   current: 'In progress',
   planned: 'Planned',
 };
@@ -214,7 +216,7 @@ export default function Landing() {
           <div className="fade-in">
             <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs font-semibold text-brand-strong">
               <span className="h-1.5 w-1.5 rounded-full bg-brand-strong" />
-              Preview build · Phase 1 of 10
+              Preview build · Phase 2 of 10
             </span>
             <h1 className="mt-6 text-4xl font-semibold leading-[1.08] tracking-tight text-ink md:text-[3.4rem]">
               Private messaging,
@@ -410,7 +412,7 @@ export default function Landing() {
             <div>
               <p className="text-sm font-semibold text-ink">Cipher</p>
               <p className="text-xs text-ink-soft">
-                Preview build · Phase 1 · Encryption not yet active
+                Preview build · Phase 2 · Encryption not yet active
               </p>
             </div>
           </div>
