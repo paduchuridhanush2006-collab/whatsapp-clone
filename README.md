@@ -4,7 +4,7 @@ A production-oriented, privacy-first messaging app: email accounts, real-time
 one-to-one chat, and **genuine end-to-end encryption** — keys are generated on
 the user's device and the server only ever stores ciphertext.
 
-> **Status: Phase 1 of 10 — Project setup & architecture.** This is an honest
+> **Status: Phase 3 of 10 — Supabase schema & RLS.** This is an honest
 > preview build: the UI shell, tooling and infrastructure are live, but
 > accounts, messaging and encryption are **not yet enabled**. The app will not
 > be described as end-to-end encrypted until the implementation exists (Phase 6)
@@ -36,17 +36,24 @@ whatsapp-clone/
 │   ├── vercel.toml           ← Vercel config: SPA rewrites + build commands
 │   ├── public/favicon.svg
 │   └── src/
-│       ├── main.jsx          ← entry: ThemeProvider + Router
-│       ├── App.jsx           ← route table
+│       ├── main.jsx          ← entry: providers + Router
+│       ├── App.jsx           ← route table (/, /login, /signup, /app, /settings …)
 │       ├── index.css         ← Tailwind v4 theme (light + dark)
-│       ├── components/       ← Brand, Button, Input, ThemeToggle,
-│       │                        AppShell, Sidebar, ChatArea
-│       ├── pages/            ← Landing, ShellPreview (auth pages: Phase 2/4)
-│       ├── hooks/            ← useApiHealth (more in later phases)
-│       ├── services/         ← config.js (API base URL); API client: Phase 5
+│       ├── components/       ← UI kit: Brand, Button, Input, ThemeToggle,
+│       │                        Avatar, Modal, Skeleton, Spinner, ErrorState,
+│       │                        icons, AuthLayout, ProtectedRoute, AppShell,
+│       │                        Sidebar, ConversationList/Item, ChatHeader,
+│       │                        ChatView, MessageBubble, MessageComposer,
+│       │                        EmptyChat, NewChatModal
+│       ├── pages/            ← Landing, AppHome, Settings,
+│       │                        auth/{Login,Signup,ForgotPassword,ResetPassword}
+│       ├── hooks/            ← useApiHealth
+│       ├── services/         ← config.js (API base URL), mockData.js (Phase 2
+│       │                        preview fixtures — replaced in Phases 4–7)
 │       ├── crypto/           ← E2EE engine (Phase 6 — empty by design)
-│       ├── context/          ← ThemeContext (AuthContext: Phase 4)
-│       └── utils/            ← cn.js
+│       ├── context/          ← ThemeContext, AuthContext, ChatContext (mock
+│       │                        adapters, swap-ready for Supabase/Flask)
+│       └── utils/            ← cn.js, format.js, validators.js
 ├── backend/                  ← Flask REST API
 │   ├── requirements.txt      ← single Python manifest (Flask)
 │   ├── .python-version       ← 3.12 on Vercel
@@ -59,10 +66,12 @@ whatsapp-clone/
 │       ├── middleware/security.py ← headers, CORS allow-list, request IDs
 │       ├── routes/health.py  ← GET /api/health (Phase 1 route)
 │       └── services/         ← business logic (Phase 5+)
-└── supabase/                 ← schema + RLS policies (Phase 3)
-    ├── README.md             ← planned schema & policy principles
-    ├── migrations/
-    └── policies/
+└── supabase/                 ← schema + RLS policies (Phase 3 ✅ tested)
+    ├── README.md             ← schema reference & security model
+    ├── schema.sql            ← canonical one-shot script (SQL editor / psql)
+    ├── migrations/           ← initial schema + RLS policies (supabase db push)
+    ├── policies/             ← per-table policy review mirrors
+    └── tests/                ← executable RLS test suite (50 assertions)
 ```
 
 ## Architecture & trust boundaries
@@ -139,25 +148,41 @@ npm run dev
 The Vite dev server proxies `/api/*` to Flask, so the browser works
 same-origin with no CORS involved in development.
 
-## Testing Phase 1
+## Testing (Phases 1–3)
 
+**Phase 1 — infrastructure:**
 1. **Frontend builds cleanly:** `cd frontend && npm run build`
 2. **Landing page renders** at http://localhost:5173 — status pills show
-   *Frontend: live*, *API: v0.1.0*, *Database: Phase 3*.
+   *Frontend: live*, *API: v0.1.0*, *Database: schema ready*.
 3. **Theme toggle** flips light/dark and persists across reload.
-4. **Shell preview** at http://localhost:5173/app shows the two-pane
-   messaging layout with empty states and disabled composer.
-5. **API health:**
+4. **API health:**
    ```bash
    curl -s http://127.0.0.1:5001/api/health
    # {"phase":1,"service":"Cipher API","status":"ok","timestamp":"...","version":"0.1.0"}
    ```
-6. **Security headers present:**
+5. **Security headers present:**
    ```bash
    curl -sI http://127.0.0.1:5001/api/health | grep -Ei 'x-content|x-frame|referrer|content-security|x-request'
    ```
-7. **CORS discipline:** `curl -sI -H "Origin: https://evil.example" .../api/health`
+6. **CORS discipline:** `curl -sI -H "Origin: https://evil.example" .../api/health`
    must NOT return `Access-Control-Allow-Origin`.
+
+**Phase 2 — chat UI (preview mock data):**
+1. Sign up at `/signup` with any email + 8-char password → lands on `/app`.
+2. Send a message → ticks advance sent → delivered → read (~3 s).
+3. Search filters conversations; delete message/conversation asks for
+   confirmation; `/settings` profile edits persist across reload; dark/light
+   toggle; on mobile widths the list and thread panes switch.
+
+**Phase 3 — schema & RLS:**
+```bash
+pip install pgserver psycopg[binary]      # test-only deps
+python supabase/tests/run_tests.py        # → ALL TESTS PASSED ✅ (50 assertions)
+```
+Covers profile scoping, public-key visibility, RPC validation, membership
+isolation, sender-spoofing protection, receipt ordering, leave/cleanup,
+owner-only key backups and anon denial. Details:
+[`supabase/tests/README.md`](supabase/tests/README.md).
 
 ## Live link
 
@@ -177,10 +202,10 @@ Phase 1 deployed the full stack to Vercel for infrastructure verification
 
 | Phase | Deliverable                              | Status     |
 | ----- | ---------------------------------------- | ---------- |
-| 1     | Project setup & architecture             | ✅ current |
-| 2     | React frontend & responsive UI           | planned    |
-| 3     | Supabase schema & RLS                    | planned    |
-| 4     | Authentication & email verification      | planned    |
+| 1     | Project setup & architecture             | ✅ done    |
+| 2     | React frontend & responsive UI           | ✅ done    |
+| 3     | Supabase schema & RLS                    | ✅ done    |
+| 4     | Authentication & email verification      | ⏳ next    |
 | 5     | Flask API                                | planned    |
 | 6     | End-to-end encryption (Web Crypto)       | planned    |
 | 7     | Real-time messaging                      | planned    |

@@ -110,9 +110,9 @@ const FEATURES = [
 
 const ROADMAP = [
   { n: 1, name: 'Project setup & architecture', state: 'done' },
-  { n: 2, name: 'React frontend & responsive UI', state: 'current' },
-  { n: 3, name: 'Supabase schema & RLS', state: 'planned' },
-  { n: 4, name: 'Authentication & email verification', state: 'planned' },
+  { n: 2, name: 'React frontend & responsive UI', state: 'done' },
+  { n: 3, name: 'Supabase schema & RLS', state: 'done' },
+  { n: 4, name: 'Authentication & email verification', state: 'current' },
   { n: 5, name: 'Flask API', state: 'planned' },
   { n: 6, name: 'End-to-end encryption', state: 'planned' },
   { n: 7, name: 'Real-time messaging', state: 'planned' },
@@ -216,7 +216,7 @@ export default function Landing() {
           <div className="fade-in">
             <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs font-semibold text-brand-strong">
               <span className="h-1.5 w-1.5 rounded-full bg-brand-strong" />
-              Preview build · Phase 2 of 10
+              Preview build · Phase 3 of 10
             </span>
             <h1 className="mt-6 text-4xl font-semibold leading-[1.08] tracking-tight text-ink md:text-[3.4rem]">
               Private messaging,
@@ -256,7 +256,7 @@ export default function Landing() {
                       : 'offline'
                 }
               />
-              <StatusPill label="Database" status="checking" detail="Phase 3" />
+              <StatusPill label="Database" status="checking" detail="schema ready" />
             </div>
           </div>
           <ChatMock />
@@ -412,7 +412,7 @@ export default function Landing() {
             <div>
               <p className="text-sm font-semibold text-ink">Cipher</p>
               <p className="text-xs text-ink-soft">
-                Preview build · Phase 2 · Encryption not yet active
+                Preview build · Phase 3 · Encryption not yet active
               </p>
             </div>
           </div>

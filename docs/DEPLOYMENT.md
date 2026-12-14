@@ -77,15 +77,28 @@ Settings:
    a `...-*.vercel.app` prefix entry for deployment previews). After editing
    env vars, redeploy the API so all instances pick them up.
 
-## 5. Supabase (Phase 3+)
+## 5. Supabase (schema ready since Phase 3)
+
+The database schema, triggers and RLS policies are complete and tested
+(50 assertions against real PostgreSQL 16 — `supabase/tests/`). Provisioning:
 
 1. Create a project at https://supabase.com (region close to your users).
-2. Apply `supabase/schema.sql` (SQL editor or `supabase db push`).
+2. Apply `supabase/schema.sql` — paste it into the **SQL Editor** and run it
+   (or `supabase link --project-ref <ref> && supabase db push` to apply
+   `supabase/migrations/` in order).
 3. Enable Email auth + confirmations (Auth → Providers → Email).
 4. Copy **Project URL** and **anon key** → frontend env (`VITE_SUPABASE_URL`,
    `VITE_SUPABASE_ANON_KEY`, added in Phase 4).
 5. Copy the **JWT secret** → API env (`SUPABASE_JWT_SECRET`).
-   Never expose the service-role key anywhere in frontend code.
+   Never expose the service-role key anywhere in frontend code — RLS gives the
+   anon key + user JWTs exactly the access each user should have.
+
+Sanity check after applying the schema: run the test suite against the
+project (it creates demo users — use a scratch project, not production):
+
+```bash
+python supabase/tests/run_tests.py "$SUPABASE_DB_URL"
+```
 
 ## 6. Deployment Protection (important)
 
