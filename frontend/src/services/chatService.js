@@ -131,6 +131,28 @@ export function createLiveChatService({ apiBase, getAccessToken } = {}) {
         about: u.about,
       }));
     },
+
+    /* ---- Phase 6/7: public key material + wrapped backup (opaque) ---- */
+
+    async getUserKeys(userId) {
+      const { keys } = await request(`/users/${userId}/keys`);
+      return keys; // {key_version, identity_key, signed_prekey, signed_prekey_id, signed_prekey_signature}
+    },
+
+    async publishMyKeys(payload) {
+      const { keys } = await request('/me/keys', { method: 'PUT', body: payload });
+      return keys;
+    },
+
+    async getBackup() {
+      const { backup } = await request('/me/backup');
+      return backup;
+    },
+
+    async putBackup(payload) {
+      const { backup } = await request('/me/backup', { method: 'PUT', body: payload });
+      return backup;
+    },
   };
 }
 

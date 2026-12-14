@@ -115,8 +115,8 @@ const ROADMAP = [
   { n: 4, name: 'Authentication & email verification', state: 'done' },
   { n: 5, name: 'Flask API', state: 'done' },
   { n: 6, name: 'End-to-end encryption', state: 'done' },
-  { n: 7, name: 'Real-time messaging', state: 'current' },
-  { n: 8, name: 'Security testing & hardening', state: 'planned' },
+  { n: 7, name: 'Real-time messaging', state: 'done' },
+  { n: 8, name: 'Security testing & hardening', state: 'current' },
   { n: 9, name: 'Vercel & Supabase deployment', state: 'planned' },
   { n: 10, name: 'Final integration & testing', state: 'planned' },
 ];
@@ -216,7 +216,7 @@ export default function Landing() {
           <div className="fade-in">
             <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs font-semibold text-brand-strong">
               <span className="h-1.5 w-1.5 rounded-full bg-brand-strong" />
-              Preview build · Phase 6 of 10
+              Preview build · Phase 7 of 10
             </span>
             <h1 className="mt-6 text-4xl font-semibold leading-[1.08] tracking-tight text-ink md:text-[3.4rem]">
               Private messaging,
@@ -413,7 +413,7 @@ export default function Landing() {
             <div>
               <p className="text-sm font-semibold text-ink">Cipher</p>
               <p className="text-xs text-ink-soft">
-                Preview build · Phase 6 · Encryption under test
+                Preview build · Phase 7 · Encryption under test
               </p>
             </div>
           </div>

@@ -4,11 +4,12 @@ A production-oriented, privacy-first messaging app: email accounts, real-time
 one-to-one chat, and **genuine end-to-end encryption** — keys are generated on
 the user's device and the server only ever stores ciphertext.
 
-> **Status: Phase 6 of 10 — End-to-end encryption.** This is an honest
-> preview build: the UI, schema, RLS, Supabase Auth, the REST API and the
-> client-side E2EE engine (Signal Protocol + Web Crypto) are implemented and
-> tested. The app will not be described as production-ready end-to-end
-> encryption until it passes the security test phases (8 and 10).
+> **Status: Phase 7 of 10 — Real-time messaging.** This is an honest preview
+> build: the UI, schema, RLS, Supabase Auth, REST API, client-side E2EE
+> (Signal Protocol + Web Crypto) and realtime delivery (Supabase Realtime:
+> postgres_changes + presence) are implemented and tested. The app will not
+> be described as production-ready until it passes the security test phases
+> (8 and 10).
 
 **Live link:** see the "Live link" section below (deployed on Vercel).
 
@@ -220,6 +221,17 @@ Covers: X3DH session setup + ratcheting both directions, tamper rejection
 detection on identity rotation, envelope seal/open + weak-KDF refusal,
 explicit-consent backup round trip, and symmetric safety numbers.
 
+**Phase 7 — Realtime:** new messages and receipts stream over Supabase
+Realtime `postgres_changes` channels (`src/services/realtimeService.js`);
+online indicators use Realtime Presence. The chat pipeline is now wired end
+to end: plaintext → Signal session encrypt → REST ciphertext envelope →
+Realtime delivery → decrypt on the recipient's device.
+
+```bash
+cd frontend && node --test tests/auth.test.mjs tests/chatService.test.mjs tests/e2ee.test.mjs tests/realtime.test.mjs
+# 36 passing
+```
+
 ## Live link
 
 Phase 1 deployed the full stack to Vercel for infrastructure verification
@@ -244,8 +256,8 @@ Phase 1 deployed the full stack to Vercel for infrastructure verification
 | 4     | Authentication & email verification      | ✅ done    |
 | 5     | Flask API                                | ✅ done    |
 | 6     | End-to-end encryption (Web Crypto)       | ✅ done    |
-| 7     | Real-time messaging                      | ⏳ next    |
-| 8     | Security testing & hardening             | planned    |
+| 7     | Real-time messaging                      | ✅ done    |
+| 8     | Security testing & hardening             | ⏳ next    |
 | 9     | Vercel + Supabase deployment             | planned    |
 | 10    | Final integration & testing              | planned    |
 
