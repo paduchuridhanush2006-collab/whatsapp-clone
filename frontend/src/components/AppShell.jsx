@@ -1,34 +1,25 @@
-import Sidebar from './Sidebar.jsx';
-import ChatArea from './ChatArea.jsx';
-import { cn } from '../utils/cn.js';
-
 /**
- * AppShell — responsive two-pane messaging layout (sidebar + chat area).
- *
- * Desktop: side-by-side panes.
- * Mobile: stacked, sidebar first. Real chat navigation lands in Phase 2.
+ * AppShell — responsive two-pane messaging layout.
+ * `showChat` (mobile): false → conversation list pane, true → thread pane.
+ * Desktop shows both panes side by side regardless.
  */
-export default function AppShell({ banner }) {
+export default function AppShell({ showChat = false, children }) {
   return (
-    <div className="flex h-dvh flex-col overflow-hidden">
-      {banner && (
-        <div
-          className={cn(
-            'flex items-center justify-center gap-2 px-4 py-2 text-xs font-medium',
-            'bg-brand-soft text-brand-strong',
-          )}
-        >
-          {banner}
-        </div>
-      )}
-      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <div className="flex min-h-0 flex-1 md:flex-none">
-          <Sidebar />
-        </div>
-        <div className="flex min-h-0 flex-1">
-          <ChatArea />
-        </div>
+    <div className="flex h-dvh overflow-hidden bg-canvas text-ink">
+      <div
+        className={`h-full min-h-0 w-full md:flex md:w-auto ${showChat ? 'hidden md:flex' : 'flex'}`}
+      >
+        {/* list pane */}
+        {children?.[0]}
       </div>
+      <div
+        className={`h-full min-h-0 flex-1 md:flex ${showChat ? 'flex' : 'hidden md:flex'}`}
+      >
+        {/* thread pane */}
+        {children?.[1]}
+      </div>
+      {/* modals and overlays */}
+      {Array.isArray(children) ? children.slice(2) : null}
     </div>
   );
 }

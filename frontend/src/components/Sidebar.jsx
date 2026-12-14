@@ -1,73 +1,53 @@
-import Brand from './Brand.jsx';
-import ThemeToggle from './ThemeToggle.jsx';
-import Input from './Input.jsx';
+import { useNavigate } from 'react-router-dom';
 
-function SearchIcon(props) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" {...props}>
-      <circle cx="11" cy="11" r="6.5" />
-      <path d="m16 16 4.5 4.5" strokeLinecap="round" />
-    </svg>
-  );
-}
+import { useAuth } from '../context/AuthContext.jsx';
+import Avatar from './Avatar.jsx';
+import ConversationList from './ConversationList.jsx';
+import { PlusIcon, SettingsIcon } from './icons.jsx';
 
-function ChatBubbleIcon(props) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" {...props}>
-      <path
-        d="M4 6.5A3.5 3.5 0 0 1 7.5 3h9A3.5 3.5 0 0 1 20 6.5v6a3.5 3.5 0 0 1-3.5 3.5H11l-4.6 3.4a.7.7 0 0 1-1.1-.56V16h-.3A3.5 3.5 0 0 1 4 12.5Z"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
+/** Sidebar — conversation column of the messaging shell. */
+export default function Sidebar({ activeId, onNewChat }) {
+  const navigate = useNavigate();
+  const { user } = useAuth();
 
-/**
- * Sidebar — conversation list column of the messaging shell.
- *
- * Phase 1 renders the structure and empty states only; real conversations,
- * search and unread counts are wired in Phases 5 and 7.
- */
-export default function Sidebar() {
   return (
     <aside className="flex h-full w-full flex-col border-r border-line bg-surface md:w-[360px] md:shrink-0">
-      <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-3.5">
-        <Brand />
-        <ThemeToggle />
+      <header className="flex items-center gap-2 border-b border-line px-4 py-3">
+        <button
+          type="button"
+          onClick={() => navigate('/settings')}
+          aria-label="Open profile and settings"
+          className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-2.5 transition hover:bg-surface-2"
+        >
+          <Avatar name={user?.name ?? 'You'} size="sm" />
+          <span className="text-sm font-semibold text-ink">Chats</span>
+        </button>
+        <div className="ml-auto flex items-center gap-1">
+          <button
+            type="button"
+            onClick={onNewChat}
+            aria-label="Start a new chat"
+            title="New chat"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-ink-soft transition hover:bg-surface-2 hover:text-ink"
+          >
+            <PlusIcon className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/settings')}
+            aria-label="Settings"
+            title="Settings"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-ink-soft transition hover:bg-surface-2 hover:text-ink"
+          >
+            <SettingsIcon className="h-5 w-5" />
+          </button>
+        </div>
       </header>
 
-      <div className="px-4 py-3">
-        <div className="relative">
-          <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
-          <Input
-            type="search"
-            placeholder="Search conversations"
-            className="h-10 rounded-full bg-surface-2 pl-9"
-            disabled
-            title="Search arrives in Phase 2"
-          />
-        </div>
-      </div>
-
-      <div className="flex items-center justify-between px-5 pb-2">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-soft">
-          Conversations
-        </h2>
-        <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[10px] font-semibold text-brand-strong">
-          Phase 2
-        </span>
-      </div>
-
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 px-8 text-center">
-        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-soft text-brand-strong">
-          <ChatBubbleIcon className="h-7 w-7" />
-        </div>
-        <p className="text-sm font-medium text-ink">No conversations yet</p>
-        <p className="text-xs leading-relaxed text-ink-soft">
-          Your private chats will appear here. Chat history is only readable by
-          you and the people you message.
-        </p>
-      </div>
+      <ConversationList
+        activeId={activeId}
+        onSelect={(id) => navigate(`/app/c/${id}`)}
+      />
     </aside>
   );
 }
