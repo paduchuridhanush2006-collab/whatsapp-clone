@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
-import AuthLayout, { PreviewNotice } from '../../components/AuthLayout.jsx';
+import AuthLayout, { ModeNotice } from '../../components/AuthLayout.jsx';
 import Button from '../../components/Button.jsx';
 import Input from '../../components/Input.jsx';
+import { MailIcon } from '../../components/icons.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { getAuthService } from '../../services/authService.js';
 import {
   validateConfirm,
   validateEmail,
@@ -12,10 +14,10 @@ import {
   validatePassword,
 } from '../../utils/validators.js';
 
-/** Signup — create an account (Supabase Auth + email verification in Phase 4). */
+/** Signup — create an account (Supabase Auth with email verification). */
 export default function Signup() {
   const navigate = useNavigate();
-  const { signUp } = useAuth();
+  const { signUp, isDemo, mode } = useAuth();
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -24,6 +26,8 @@ export default function Signup() {
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [verifyEmail, setVerifyEmail] = useState(null);
+  const [resendState, setResendState] = useState(null);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -39,13 +43,69 @@ export default function Signup() {
 
     setBusy(true);
     try {
-      await signUp({ name, email, password });
-      navigate('/app', { replace: true });
+      const result = await signUp({ name, email, password });
+      if (result.needsEmailVerification) {
+        setVerifyEmail(email.trim());
+      } else {
+        navigate('/app', { replace: true });
+      }
     } catch (err) {
       setFormError(err?.message ?? 'Sign-up failed. Please try again.');
     } finally {
       setBusy(false);
     }
+  }
+
+  async function handleResend() {
+    setResendState(null);
+    try {
+      await getAuthService().resendVerification(verifyEmail);
+      setResendState('sent');
+    } catch (err) {
+      setResendState(err?.message ?? 'Could not resend the email.');
+    }
+  }
+
+  if (verifyEmail) {
+    return (
+      <AuthLayout
+        title="Confirm your email"
+        subtitle="One more step before your account is ready."
+        footer={
+          <Link to="/login" className="font-semibold text-brand-strong hover:underline">
+            ← Back to sign in
+          </Link>
+        }
+      >
+        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-6 text-center fade-in">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+            <MailIcon className="h-6 w-6" />
+          </div>
+          <p className="mt-3 text-sm font-semibold text-ink">Check your inbox</p>
+          <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
+            We sent a verification link to{' '}
+            <strong className="text-ink">{verifyEmail}</strong>. Open it to
+            activate your account, then sign in.
+          </p>
+          {resendState === 'sent' && (
+            <p className="mt-3 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+              Verification email sent again.
+            </p>
+          )}
+          {resendState && resendState !== 'sent' && (
+            <p className="mt-3 text-xs font-medium text-rose-500">{resendState}</p>
+          )}
+          <div className="mt-5 flex flex-col gap-2.5">
+            <Button variant="secondary" onClick={handleResend} disabled={resendState === 'sent'}>
+              Resend verification email
+            </Button>
+            <Button as={Link} to="/login">
+              Go to sign in
+            </Button>
+          </div>
+        </div>
+      </AuthLayout>
+    );
   }
 
   return (
@@ -62,14 +122,20 @@ export default function Signup() {
       }
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
-        <PreviewNotice>
-          Preview build — accounts are simulated locally and no email is sent.
-          Real registration with email verification arrives in Phase 4.
-        </PreviewNotice>
+        <ModeNotice>
+          {isDemo
+            ? 'Demo mode — accounts are simulated locally and no email is sent. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY for real registration with email verification.'
+            : null}
+        </ModeNotice>
 
         {formError && (
           <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-600 dark:text-rose-400">
             {formError}
+          </p>
+        )}
+        {mode === 'live' && (
+          <p className="text-xs text-ink-soft">
+            You will need to confirm your email after signing up.
           </p>
         )}
 

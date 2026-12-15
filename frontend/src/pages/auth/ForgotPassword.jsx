@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
-import AuthLayout, { PreviewNotice } from '../../components/AuthLayout.jsx';
+import AuthLayout, { ModeNotice } from '../../components/AuthLayout.jsx';
 import Button from '../../components/Button.jsx';
 import Input from '../../components/Input.jsx';
 import { MailIcon } from '../../components/icons.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { validateEmail } from '../../utils/validators.js';
 
-/** ForgotPassword — request a password-reset email (Supabase in Phase 4). */
+/** ForgotPassword — request a password-reset email (Supabase Auth). */
 export default function ForgotPassword() {
-  const { resetPassword } = useAuth();
+  const { sendPasswordReset, isDemo } = useAuth();
 
   const [email, setEmail] = useState('');
   const [error, setError] = useState(null);
@@ -25,7 +25,7 @@ export default function ForgotPassword() {
 
     setBusy(true);
     try {
-      await resetPassword(email);
+      await sendPasswordReset(email);
       setSent(true);
     } catch (err) {
       setError(err?.message ?? 'Could not send the reset email.');
@@ -54,20 +54,22 @@ export default function ForgotPassword() {
             If an account exists for <strong className="text-ink">{email}</strong>,
             a reset link is on its way.
           </p>
-          <p className="mt-3 text-xs text-ink-soft">
-            (Preview build: no email is actually sent — email delivery arrives
-            with Supabase Auth in Phase 4.)
-          </p>
+          {isDemo && (
+            <p className="mt-3 text-xs text-ink-soft">
+              Demo mode: no email is actually sent — there is no mail server
+              connected.
+            </p>
+          )}
           <Button as={Link} to="/login" variant="secondary" className="mt-5 w-full">
             Return to sign in
           </Button>
         </div>
       ) : (
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
-          <PreviewNotice>
-            Preview build — password recovery is simulated. The full email flow
-            arrives in Phase 4.
-          </PreviewNotice>
+          <ModeNotice>
+            Demo mode — password recovery is simulated (no email is sent). Add
+            Supabase env vars for the real recovery email flow.
+          </ModeNotice>
 
           <Input
             label="Email"

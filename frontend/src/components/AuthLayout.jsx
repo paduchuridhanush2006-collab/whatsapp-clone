@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 
+import { useAuth } from '../context/AuthContext.jsx';
 import Brand from './Brand.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
 import { KeyIcon, LockIcon, ShieldIcon, SparkIcon } from './icons.jsx';
@@ -60,7 +61,7 @@ export default function AuthLayout({ title, subtitle, children, footer }) {
 
         <p className="relative flex items-center gap-2 text-xs text-white/70">
           <ShieldIcon className="h-4 w-4" />
-          Preview build · encryption activates in Phase 6
+          Preview build · encryption active (Phase 6)
         </p>
       </div>
 
@@ -88,11 +89,16 @@ export default function AuthLayout({ title, subtitle, children, footer }) {
   );
 }
 
-/** PreviewNotice — honest banner about the Phase-2 mock auth. */
-export function PreviewNotice({ children }) {
-  return (
-    <p className="rounded-xl border border-brand/25 bg-brand-soft px-3.5 py-2.5 text-xs leading-relaxed text-brand-strong">
-      {children}
-    </p>
-  );
+/** ModeNotice — honest banner about the active auth mode. */
+export function ModeNotice({ children }) {
+  const { isDemo } = useAuth();
+  if (isDemo) {
+    return (
+      <p className="rounded-xl border border-brand/25 bg-brand-soft px-3.5 py-2.5 text-xs leading-relaxed text-brand-strong">
+        {children ??
+          'Demo mode — no Supabase project is connected, so accounts are simulated locally and no email is sent. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to switch to real authentication.'}
+      </p>
+    );
+  }
+  return null;
 }

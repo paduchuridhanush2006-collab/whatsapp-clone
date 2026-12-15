@@ -7,104 +7,138 @@ import {
   useState,
 } from 'react';
 
-import { CURRENT_USER } from '../services/mockData.js';
+import { getAuthService, isDemoMode } from '../services/authService.js';
 
 /**
- * AuthContext — session state and auth operations.
+ * AuthContext — session state and auth operations (Phase 4).
  *
- * ⚠️ The adapter below is a PREVIEW implementation (Phase 2) so the UI can be
- * exercised end-to-end. Phase 4 replaces the bodies of signIn/signUp/signOut/
- * resetPassword with Supabase Auth calls — the interface stays identical.
+ * Backed by services/authService.js:
+ *   - Supabase Auth (registration, email verification, login, logout,
+ *     password recovery) when VITE_SUPABASE_URL/ANON_KEY are configured.
+ *   - A clearly-labelled local "Demo mode" adapter otherwise.
  *
- * Privacy note: this mock stores only the user profile in localStorage
- * (key `cipher.session`) to survive reloads. It never reads or stores
- * passwords — form values are validated and discarded.
+ * Passwords are never stored anywhere: they go straight to Supabase Auth
+ * (or are discarded in demo mode).
  */
 
-const STORAGE_KEY = 'cipher.session';
 const AuthContext = createContext(null);
-
-function loadSession() {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    return parsed && parsed.id ? parsed : null;
-  } catch {
-    return null;
-  }
-}
-
-function saveSession(user) {
-  try {
-    if (user) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
-    else window.localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    /* storage unavailable — session becomes in-memory only */
-  }
-}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [status, setStatus] = useState('loading'); // 'loading' | 'authenticated' | 'anonymous'
+  const [recoveryMode, setRecoveryMode] = useState(false);
+  const service = useMemo(() => getAuthService(), []);
 
   useEffect(() => {
-    const existing = loadSession();
-    setUser(existing);
-    setStatus(existing ? 'authenticated' : 'anonymous');
-  }, []);
+    let cancelled = false;
 
-  const signIn = useCallback(async (email) => {
-    // TODO(Phase 4): supabase.auth.signInWithPassword({ email, password })
-    const sessionUser = {
-      ...CURRENT_USER,
-      email: email.trim(),
-      name: loadSession()?.name ?? CURRENT_USER.name,
-      about: loadSession()?.about ?? CURRENT_USER.about,
-    };
-    saveSession(sessionUser);
-    setUser(sessionUser);
-    setStatus('authenticated');
-    return sessionUser;
-  }, []);
+    service
+      .getSession()
+      .then((session) => {
+        if (cancelled) return;
+        setUser(session?.user ?? null);
+        setStatus(session?.user ? 'authenticated' : 'anonymous');
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setUser(null);
+        setStatus('anonymous');
+      });
 
-  const signUp = useCallback(async ({ name, email }) => {
-    // TODO(Phase 4): supabase.auth.signUp({ email, password, options: { data: { name } } })
-    const sessionUser = {
-      ...CURRENT_USER,
-      name: name.trim(),
-      email: email.trim(),
+    const unsubscribe = service.onAuthChange((payload) => {
+      if (cancelled) return;
+      if (payload?.recovery) {
+        setRecoveryMode(true);
+        setUser(payload.user);
+        setStatus('authenticated');
+        return;
+      }
+      setUser(payload?.user ?? null);
+      setStatus(payload?.user ? 'authenticated' : 'anonymous');
+    });
+
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
     };
-    saveSession(sessionUser);
-    setUser(sessionUser);
-    setStatus('authenticated');
-    return sessionUser;
-  }, []);
+  }, [service]);
+
+  const signIn = useCallback(
+    async (email, password) => {
+      const { user: signedIn } = await service.signIn(email, password);
+      setUser(signedIn);
+      setStatus('authenticated');
+      return signedIn;
+    },
+    [service],
+  );
+
+  const signUp = useCallback(
+    async ({ name, email, password }) => {
+      const result = await service.signUp({ name, email, password });
+      if (result.user) {
+        setUser(result.user);
+        setStatus('authenticated');
+      }
+      return result; // { user, needsEmailVerification }
+    },
+    [service],
+  );
 
   const signOut = useCallback(async () => {
-    // TODO(Phase 4): supabase.auth.signOut()
-    saveSession(null);
+    await service.signOut();
     setUser(null);
     setStatus('anonymous');
-  }, []);
+    setRecoveryMode(false);
+  }, [service]);
 
-  const resetPassword = useCallback(async (email) => {
-    // TODO(Phase 4): supabase.auth.resetPasswordForEmail(email)
-    return { email: email.trim() };
-  }, []);
+  const sendPasswordReset = useCallback(
+    (email) => service.sendPasswordReset(email),
+    [service],
+  );
 
-  const updateProfile = useCallback((patch) => {
-    setUser((current) => {
-      if (!current) return current;
-      const next = { ...current, ...patch };
-      saveSession(next);
+  const updatePassword = useCallback(
+    async (newPassword) => {
+      await service.updatePassword(newPassword);
+      setRecoveryMode(false);
+    },
+    [service],
+  );
+
+  const updateProfile = useCallback(
+    async (patch) => {
+      const next = await service.updateProfile(patch);
+      setUser(next);
       return next;
-    });
-  }, []);
+    },
+    [service],
+  );
 
   const value = useMemo(
-    () => ({ user, status, signIn, signUp, signOut, resetPassword, updateProfile }),
-    [user, status, signIn, signUp, signOut, resetPassword, updateProfile],
+    () => ({
+      user,
+      status,
+      mode: isDemoMode ? 'demo' : 'live',
+      isDemo: isDemoMode,
+      recoveryMode,
+      signIn,
+      signUp,
+      signOut,
+      sendPasswordReset,
+      updatePassword,
+      updateProfile,
+    }),
+    [
+      user,
+      status,
+      recoveryMode,
+      signIn,
+      signUp,
+      signOut,
+      sendPasswordReset,
+      updatePassword,
+      updateProfile,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

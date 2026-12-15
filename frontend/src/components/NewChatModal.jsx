@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useChat } from '../context/ChatContext.jsx';
 import Avatar from './Avatar.jsx';
@@ -7,16 +7,26 @@ import { SearchIcon, UserIcon } from './icons.jsx';
 
 /** NewChatModal — pick a contact to start (or reopen) a conversation. */
 export default function NewChatModal({ open, onClose, onStarted }) {
-  const { contacts, conversations, startConversation } = useChat();
+  const { conversations, searchContacts, startConversation } = useChat();
   const [query, setQuery] = useState('');
+  const [results, setResults] = useState([]);
 
-  const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return contacts.filter((c) => !q || c.name.toLowerCase().includes(q));
-  }, [contacts, query]);
+  useEffect(() => {
+    let cancelled = false;
+    if (!open) return undefined;
+    const timer = setTimeout(() => {
+      searchContacts(query).then((found) => {
+        if (!cancelled) setResults(found ?? []);
+      });
+    }, query ? 250 : 0);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [open, query, searchContacts]);
 
-  function handlePick(contactId) {
-    const conversationId = startConversation(contactId);
+  async function handlePick(contactId) {
+    const conversationId = await startConversation(contactId);
     onClose?.();
     if (conversationId) onStarted?.(conversationId);
   }

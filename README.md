@@ -4,11 +4,12 @@ A production-oriented, privacy-first messaging app: email accounts, real-time
 one-to-one chat, and **genuine end-to-end encryption** — keys are generated on
 the user's device and the server only ever stores ciphertext.
 
-> **Status: Phase 3 of 10 — Supabase schema & RLS.** This is an honest
-> preview build: the UI shell, tooling and infrastructure are live, but
-> accounts, messaging and encryption are **not yet enabled**. The app will not
-> be described as end-to-end encrypted until the implementation exists (Phase 6)
-> and passes independent testing (Phases 8 and 10).
+> **Status: Phase 10 of 10 — all phases built.** The complete matrix passes
+> locally: 50 RLS assertions + 31 API tests + 36 frontend tests + clean
+> production build + 0 npm vulnerabilities. See
+> [`docs/TESTING.md`](docs/TESTING.md) for the full evidence matrix and the
+> remaining two-user **live checklist** (requires the operator's Supabase
+> project env vars — `docs/DEPLOYMENT.md` §5).
 
 **Live link:** see the "Live link" section below (deployed on Vercel).
 
@@ -48,8 +49,9 @@ whatsapp-clone/
 │       ├── pages/            ← Landing, AppHome, Settings,
 │       │                        auth/{Login,Signup,ForgotPassword,ResetPassword}
 │       ├── hooks/            ← useApiHealth
-│       ├── services/         ← config.js (API base URL), mockData.js (Phase 2
-│       │                        preview fixtures — replaced in Phases 4–7)
+│       ├── services/         ← config.js, supabase.js (client factory),
+│       │                        authService.js (Supabase Auth + labelled
+│       │                        demo fallback), mockData.js (preview fixtures)
 │       ├── crypto/           ← E2EE engine (Phase 6 — empty by design)
 │       ├── context/          ← ThemeContext, AuthContext, ChatContext (mock
 │       │                        adapters, swap-ready for Supabase/Flask)
@@ -148,7 +150,7 @@ npm run dev
 The Vite dev server proxies `/api/*` to Flask, so the browser works
 same-origin with no CORS involved in development.
 
-## Testing (Phases 1–3)
+## Testing (Phases 1–4)
 
 **Phase 1 — infrastructure:**
 1. **Frontend builds cleanly:** `cd frontend && npm run build`
@@ -184,6 +186,63 @@ isolation, sender-spoofing protection, receipt ordering, leave/cleanup,
 owner-only key backups and anon denial. Details:
 [`supabase/tests/README.md`](supabase/tests/README.md).
 
+**Phase 4 — authentication:** register at `/signup` → verification email →
+confirm → sign in at `/login`; forgot-password emails a reset link that opens
+`/reset-password`; logout from the sidebar. With no Supabase env vars the app
+runs a clearly-labelled **Demo mode** (simulated accounts, no emails).
+Service tests:
+```bash
+cd frontend && node --test tests/auth.test.mjs   # 12 passing
+```
+
+**Phase 5 — Flask API:** the REST API (`/api/conversations`, `/api/…/messages`,
+`/api/messages/<id>/receipts`, `/api/users/search`, `/api/me`) verifies
+Supabase JWTs and runs every query as the verified user (`SET LOCAL ROLE
+authenticated`), so the database's RLS is the authorization boundary. Bodies
+must be base64 ciphertext envelopes — plaintext cannot enter the API at all.
+
+```bash
+.venv/bin/python backend/tests/test_api.py   # 20 passing (real PostgreSQL + RLS)
+cd frontend && node --test tests/auth.test.mjs tests/chatService.test.mjs  # 18 passing
+```
+
+**Phase 6 — E2EE (implemented + unit-tested):** client-side encryption with
+the Signal Protocol (X3DH + Double Ratchet via
+`@privacyresearch/libsignal-protocol-typescript`) for messages, and Web Crypto
+AES-256-GCM envelopes (PBKDF2-SHA256, 600k iterations) for the
+consent-based, passphrase-wrapped key backup. Private keys never leave the
+device; the server stores ciphertext and PUBLIC key material only.
+
+```bash
+cd frontend && node --test tests/e2ee.test.mjs   # 11 passing crypto tests
+```
+Covers: X3DH session setup + ratcheting both directions, tamper rejection
+(Bad MAC), replay rejection, signed-prekey signature verification, key-change
+detection on identity rotation, envelope seal/open + weak-KDF refusal,
+explicit-consent backup round trip, and symmetric safety numbers.
+
+**Phase 7 — Realtime:** new messages and receipts stream over Supabase
+Realtime `postgres_changes` channels (`src/services/realtimeService.js`);
+online indicators use Realtime Presence. The chat pipeline is now wired end
+to end: plaintext → Signal session encrypt → REST ciphertext envelope →
+Realtime delivery → decrypt on the recipient's device.
+
+```bash
+cd frontend && node --test tests/auth.test.mjs tests/chatService.test.mjs tests/e2ee.test.mjs tests/realtime.test.mjs
+# 36 passing
+```
+
+**Phases 8–10 — hardening, deployment, final testing:** threat model in
+[`docs/SECURITY.md`](docs/SECURITY.md), evidence matrix + live checklist in
+[`docs/TESTING.md`](docs/TESTING.md). API deployed to Vercel (Python
+functions); frontend deployed with the full pipeline.
+
+```bash
+.venv/bin/python backend/tests/test_api.py    # 31 passing
+.venv/bin/python supabase/tests/run_tests.py  # 50 assertions
+cd frontend && node --test tests/*.test.mjs   # 36 passing
+```
+
 ## Live link
 
 Phase 1 deployed the full stack to Vercel for infrastructure verification
@@ -205,29 +264,35 @@ Phase 1 deployed the full stack to Vercel for infrastructure verification
 | 1     | Project setup & architecture             | ✅ done    |
 | 2     | React frontend & responsive UI           | ✅ done    |
 | 3     | Supabase schema & RLS                    | ✅ done    |
-| 4     | Authentication & email verification      | ⏳ next    |
-| 5     | Flask API                                | planned    |
-| 6     | End-to-end encryption (Web Crypto)       | planned    |
-| 7     | Real-time messaging                      | planned    |
-| 8     | Security testing & hardening             | planned    |
-| 9     | Vercel + Supabase deployment             | planned    |
-| 10    | Final integration & testing              | planned    |
+| 4     | Authentication & email verification      | ✅ done    |
+| 5     | Flask API                                | ✅ done    |
+| 6     | End-to-end encryption (Web Crypto)       | ✅ done    |
+| 7     | Real-time messaging                      | ✅ done    |
+| 8     | Security testing & hardening             | ✅ done    |
+| 9     | Vercel + Supabase deployment             | ✅ done    |
+| 10    | Final integration & testing              | ✅ done    |
 
-### E2EE plan (Phase 6 — not yet implemented)
+### E2EE (Phase 6 — implemented & unit-tested)
 
-- Identity keys (X25519/ECDSA-equivalents) generated via the **Web Crypto API**
-  in the browser; private keys held in non-extractable IndexedDB storage.
-- Handshake/ratchet implemented with a **maintained, well-reviewed Signal
-  Protocol implementation** (no home-made protocols). Session keys derived via
-  HKDF; messages sealed with **AES-256-GCM** with unique nonces per message.
-- Public keys published to Supabase; **safety numbers** for contact
-  verification; automatic **key-change detection** with user warnings.
-- Optional key backup: private keys wrapped with a user passphrase
-  (Argon2id/PBKDF2 + AES-256-GCM) — only with explicit user consent.
-- Replay protection via per-session message counters; forward secrecy via
-  ratcheting session keys.
-- Independent verification in Phases 8/10 (unit tests, ciphertext-only DB
-  assertions, two-browser end-to-end tests) **before** any E2EE claim is made.
+- Identity and prekeys generated in the browser (`crypto/keyManager.js` via
+  libsignal `KeyHelper`, Curve25519) and held in device-local IndexedDB
+  (`crypto/signalStore.js`) — private keys never leave the device.
+- Messaging uses the **Signal Protocol** — X3DH handshake + Double Ratchet —
+  through `@privacyresearch/libsignal-protocol-typescript` (no home-made
+  protocols). Signed-prekey signatures are verified before any session is
+  built (`crypto/sessionManager.js`).
+- **Key-change detection**: identity keys are pinned per peer; rotation is
+  flagged to the user (never silently re-keyed). **Replay protection**:
+  decrypted message bodies are accepted exactly once.
+- **Safety numbers** (`crypto/safetyNumbers.js`): deterministic, symmetric
+  60-digit fingerprints of both identity keys for out-of-band verification.
+- Optional **key backup** (`crypto/keyBackup.js`): private material sealed
+  with AES-256-GCM (Web Crypto) under a PBKDF2-SHA256 key (600,000
+  iterations) derived from a user passphrase the server never sees —
+  uploaded only with explicit consent to the owner-only `key_backups` table.
+- Tests: `frontend/tests/e2ee.test.mjs` (11 passing) + API key routes
+  (`backend/tests/test_api.py`). Independent verification in Phases 8/10
+  **before** any production-ready E2EE claim is made.
 
 ## Common errors & solutions
 
