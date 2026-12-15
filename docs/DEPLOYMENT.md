@@ -72,7 +72,7 @@ The API tree is uploaded with `src/`-prefixed paths (the function entrypoint is 
 
 1. Create a project at https://supabase.com.
 2. In **SQL Editor**, run in order: `supabase/migrations/0001_init.sql`, `supabase/migrations/0002_indexes.sql`.
-3. Apply every file in `supabase/policies/` (they are idempotent `create policy if not exists` blocks).
+3. Nothing else to run: `supabase/policies/*.sql` are review mirrors of migration 0002 (the canonical source, see `supabase/policies/README.md`). If you prefer a single paste, `supabase/schema.sql` is the concatenation of both migrations.
 4. Copy the **Project URL**, **anon key**, **JWT secret** (Auth → JWT settings) and the **connection string** (Settings → Database) into the env checklist above (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_URL`, `SUPABASE_JWT_SECRET`, `DATABASE_URL`).
 5. In **Auth → URL configuration**, add `https://whatsapp-clone-paduchuridhanush2006-9840.vercel.app/**` as a redirect/allowed URL.
 
